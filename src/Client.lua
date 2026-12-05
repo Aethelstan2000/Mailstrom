@@ -56,7 +56,8 @@ local function available()
         and C_Item and type(C_Item.GetItemInfo) == "function"
         and type(GetCursorInfo) == "function" and type(InCombatLockdown) == "function"
         and type(ClickSendMailItemButton) == "function" and type(GetSendMailItem) == "function"
-        and type(HasSendMailItem) == "function" and integer(ATTACHMENTS_MAX_SEND)
+        and type(HasSendMailItem) == "function"
+        and C_Mail and type(C_Mail.IsCommandPending) == "function" and integer(ATTACHMENTS_MAX_SEND)
         and ATTACHMENTS_MAX_SEND > 0 and ATTACHMENTS_MAX_SEND <= 100
         and SendMailSubjectEditBox and type(SendMailSubjectEditBox.GetText) == "function"
         and C_Timer and type(C_Timer.After) == "function"
@@ -115,35 +116,34 @@ local function ownsCursor(tx)
         and itemKey(link) == tx.item.link
 end
 
-local function freeToDrop(tx)
+local function canMove()
     return ns.SendTab() and not inCombat()
         and not (SendMailFrameLockSendMail and SendMailFrameLockSendMail:IsShown())
-        and ns.Readable(HasSendMailItem(tx.target)) == false
+        and ns.Readable(C_Mail.IsCommandPending()) == false
+end
+
+local function exactSource(source, tx)
+    return source and source.id == tx.item.id and source.link == tx.item.link
+        and source.count == tx.item.count and source.bound == false and source.loot == false
 end
 
 local function move(tx)
-    if not freeToDrop(tx) or not cursorEmpty() then
+    if not canMove() or not cursorEmpty() or ns.Readable(HasSendMailItem(tx.target)) ~= false then
         return false
     end
+    local before = bagItem(tx.bag, tx.slot)
+    if not exactSource(before, tx) or before.locked ~= false then return false end
     local picked = pcall(C_Container.PickupContainerItem, tx.bag, tx.slot)
-    if picked and ownsCursor(tx) and freeToDrop(tx) then
-        local dropped = pcall(ClickSendMailItemButton, tx.target, false)
-        if dropped and cursorEmpty() then return true end
-    end
-    -- Never clear or swap someone else's cursor item. A failed drop may leave
-    -- the original stack held; return it only to the now-empty original slot.
-    if freeToDrop(tx) and ownsCursor(tx) then
-        local source = bagItem(tx.bag, tx.slot)
-        if not source then
-            pcall(C_Container.PickupContainerItem, tx.bag, tx.slot)
-        elseif source.locked == true and source.id == tx.item.id and source.link == tx.item.link
-            and source.count == tx.item.count and type(ClearCursor) == "function" then
-            -- Some paths retain a locked representation of the picked stack.
-            -- Deselect only our exact verified stack; the client returns it.
-            pcall(ClearCursor)
-        end
-    end
-    return false
+    if not picked or not ownsCursor(tx) or not canMove() then return false end
+    local after = bagItem(tx.bag, tx.slot)
+    -- A picked stack may vanish or remain as a locked original. A different
+    -- stack (or an unlocked copy) means we cannot establish provenance.
+    if after and (not exactSource(after, tx) or after.locked ~= true) then return false end
+    if ns.Readable(HasSendMailItem(tx.target)) ~= false then return false end
+    local dropped = pcall(ClickSendMailItemButton, tx.target, false)
+    -- No ClearCursor, and no second pickup to "put it back": these would
+    -- depend on how this client handles still-locked or in-flight sources.
+    return dropped and cursorEmpty()
 end
 
 local revision = 0
@@ -157,6 +157,7 @@ end
 
 ns.attachments = ns.NewAttachments({
     ready = ns.SendTab, available = available, inCombat = inCombat, cursorEmpty = cursorEmpty,
+    canMove = canMove,
     limit = function() return requireInteger(ATTACHMENTS_MAX_SEND) end,
     bags = bags, bagSize = bagSize, bagItem = bagItem, itemInfo = itemInfo, mail = mail, move = move,
     subject = function() return ns.Readable(SendMailSubjectEditBox:GetText()), revision end,

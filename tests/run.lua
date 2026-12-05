@@ -62,6 +62,7 @@ local function fixture()
     local api = {
         available=function() return s.available end, ready=function() return s.open end,
         inCombat=function() return s.combat end, cursorEmpty=function() return not s.cursor end,
+        canMove=function() return not s.mailBusy end,
         limit=function() return s.limit end, bags=function() return {0,1} end,
         bagSize=function() return 5 end, bagItem=function(b,i) return s.bags[b][i] end,
         itemInfo=function(link)
@@ -125,10 +126,10 @@ test("multiple categories retain existing contents and first subject", function(
 end)
 
 test("busy cursor, missing APIs, combat, closed tab and prohibited items do not move", function()
-    for _, field in ipairs({"open","combat","cursor","available","bind","noInfo"}) do
+    for _, field in ipairs({"open","combat","cursor","available","bind","noInfo","mailBusy"}) do
         local s,a=fixture()
         s.bags[0][1]=item(2589,3)
-        local values={open=false,combat=true,cursor=true,available=false,bind=1,noInfo=true}
+        local values={open=false,combat=true,cursor=true,available=false,bind=1,noInfo=true,mailBusy=true}
         s[field]=values[field]
         a:attach("cloth","Cloth")
         eq(#s.moved,0);eq(s.subject,"")
@@ -192,8 +193,22 @@ test("unverified, mismatched or externally changed mail never confirms", functio
         if variant=="differentSlot" then s.slots[1]=item(2589,3);s.slots[2]=item(2447,1) end
         s.timer()
         eq(s.writes,0);eq(#s.moved,1)
-        assert(s.reports[1]:find("Could not verify",1,true))
+        assert(s.reports[#s.reports]:find("Could not verify",1,true))
     end
+end)
+
+test("existing stack change or an unresolved source stops synchronous batching", function()
+    local s,a,api=fixture()
+    s.bags[0][1],s.bags[0][2]=item(2589,3),item(2996,1)
+    local move=api.move
+    api.move=function(tx)
+        move(tx)
+        s.bags[0][1]={} -- unreadable is not vacant
+        return true
+    end
+    a:attach("cloth","Cloth")
+    eq(#s.moved,1);eq(s.writes,0)
+    s.timer();eq(s.writes,0)
 end)
 
 test("autofill respects whitespace, native default, original text and user edits", function()

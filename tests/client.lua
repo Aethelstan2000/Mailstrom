@@ -78,7 +78,9 @@ C_FriendList={GetNumFriends=function() return 1 end,
     GetFriendInfoByIndex=function() return {name="Friend Elf-Outside",connected=false} end}
 SendMail=function() error("Mailstrom must never send") end
 local bag, slots, cursor, blocked, ghost = {}, {}, nil, false, false
-local picks, drops, recovered = 0,0,0
+local picks, drops = 0,0
+local afterPickup, afterDrop, commandPending
+C_Mail={IsCommandPending=function() return commandPending == true end}
 local function material(id,count)
     return {itemID=id, count=count, stackCount=count, hyperlink="|Hitem:"..id..":0|h[Raw Cloth]|h",
         itemName="Raw Cloth", isLocked=false, isBound=false, hasLoot=false}
@@ -96,6 +98,7 @@ C_Container={
         else
             cursor=bag[s]
             if ghost then bag[s].isLocked=true else bag[s]=nil end
+            if afterPickup then afterPickup(s) end
         end
     end,
 }
@@ -108,14 +111,13 @@ GetSendMailItem=function(s)
     if a then return a.itemName,a.itemID,1,a.count,1 end
 end
 GetSendMailItemLink=function(s) return slots[s] and slots[s].hyperlink end
-ClearCursor=function()
-    assert(cursor==bag[1]);cursor.isLocked=false;cursor=nil;recovered=recovered+1
-end
+ClearCursor=function() error("Mailstrom must never clear the cursor") end
 ClickSendMailItemButton=function(s,right)
     drops=drops+1
     eq(right,false);eq(slots[s],nil);assert(cursor)
     if blocked then return end
     slots[s],cursor=cursor,nil
+    if afterDrop then afterDrop(s) end
     if SendMailSubjectEditBox:GetText()=="" then
         SendMailFrame.previousItem="Raw Cloth ("..slots[s].count..")"
         SendMailSubjectEditBox:SetText(SendMailFrame.previousItem)
@@ -149,20 +151,57 @@ click("Cloth")
 eq(SendMailSubjectEditBox:GetText(),"Cloth materials")
 
 bag[1]=material(2589,3);blocked=true
+local oldPicks, oldDrops=picks,drops
 click("Cloth")
-eq(cursor,nil);eq(bag[1].count,3)
+eq(cursor.count,3);eq(bag[1],nil);eq(picks,oldPicks+1);eq(drops,oldDrops+1)
+-- The player returns the stack; Mailstrom never does this automatically.
+bag[1],cursor=cursor,nil
 ghost=true
 click("Cloth")
-eq(cursor,nil);eq(bag[1].isLocked,false);eq(recovered,1)
+eq(cursor,bag[1]);eq(bag[1].isLocked,true);eq(picks,oldPicks+2);eq(drops,oldDrops+2)
+cursor=nil;bag[1].isLocked=false
 blocked=false;ghost=false
-local oldPicks=picks
+oldPicks=picks
 SendMailFrameLockSendMail:Show()
 click("Cloth")
 eq(picks,oldPicks)
 SendMailFrameLockSendMail:Hide()
+commandPending=true
+click("Cloth")
+eq(picks,oldPicks)
+commandPending=false
 cursor=material(2996,6)
 click("Cloth")
 eq(picks,oldPicks);eq(cursor.itemID,2996);cursor=nil
+
+-- The source can change between pickup and drop. Do not move the held
+-- stack and do not use the source to clear or swap it.
+oldDrops=drops
+local unrelated=material(77777,1)
+afterPickup=function(slot) bag[slot]=unrelated end
+click("Cloth")
+eq(drops,oldDrops);eq(bag[1],unrelated);eq(cursor.itemID,2589)
+afterPickup=function() cursor=unrelated end
+bag[1]=material(2589,2); cursor=nil
+click("Cloth")
+eq(drops,oldDrops);eq(cursor,unrelated);eq(bag[1],nil)
+afterPickup=nil;cursor=nil
+
+-- A partially successful batch retains its first stack and stops at the
+-- first refusal. Neither callbacks nor another click with a held item retry.
+bag[1],bag[2],bag[3]=material(2589,3),material(2996,2),material(2589,1)
+blocked=false
+afterDrop=function() blocked=true end
+oldPicks,oldDrops=picks,drops
+click("Cloth")
+eq(drops,oldDrops+2);eq(picks,oldPicks+2)
+eq(slots[2].count,3);eq(slots[3],nil);eq(bag[3].count,1);eq(cursor.itemID,2996)
+assert(messages[#messages]:find("Attached 1 cloth stack.",1,true))
+click("Cloth")
+events:fire("OnEvent","MAIL_SEND_INFO_UPDATE")
+events:fire("OnEvent","BAG_UPDATE_DELAYED")
+eq(picks,oldPicks+2);eq(drops,oldDrops+2)
+bag[2],cursor=cursor,nil
 
 SendMailNameEditBox:SetText("Original")
 SendMailBodyEditBox:SetText("Do not change")

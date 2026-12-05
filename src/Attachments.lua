@@ -80,9 +80,9 @@ function ns.NewAttachments(api)
             or (result.link and result.link ~= tx.item.link) then
             return "changed"
         end
-        -- Require both the precise mail slot and a measurable source change.
-        -- If the original stack has not left its slot, only observe for now.
-        if not api.cursorEmpty() or same(api.bagItem(tx.bag, tx.slot), tx.item) then
+        -- Whole-stack movement should leave its old slot vacant. Don't
+        -- mistake an unresolved read or an unrelated replacement for proof.
+        if not api.cursorEmpty() or api.bagItem(tx.bag, tx.slot) ~= nil then
             return "waiting"
         end
         tx.count = tx.count + 1
@@ -112,6 +112,7 @@ function ns.NewAttachments(api)
         if not api.available() then api.report("Required mailbox or bag APIs are unavailable."); return end
         if api.inCombat() then api.report("Cannot attach items during combat."); return end
         if not api.cursorEmpty() then api.report("Put down what you are holding first."); return end
+        if not api.canMove() then api.report("Wait for Blizzard's mailbox action to finish."); return end
         local limit = api.limit()
         local before = api.mail(limit)
         if not firstFree(before, limit) then api.report("No free attachment slots."); return end
@@ -123,6 +124,10 @@ function ns.NewAttachments(api)
                 if not api.ready() then return end
                 if api.inCombat() or not api.cursorEmpty() then
                     finish(tx, "Stopped because combat started or the cursor is busy.")
+                    return
+                end
+                if not api.canMove() or api.limit() ~= limit then
+                    finish(tx, "Mailbox state changed; check the draft before clicking again.")
                     return
                 end
                 local item = api.bagItem(bag, slot)
@@ -139,14 +144,19 @@ function ns.NewAttachments(api)
                         if outcome ~= "confirmed" then
                             if placed and outcome == "waiting" and api.cursorEmpty() then
                                 self.pending = tx
+                                api.report("Waiting for confirmation. No more stacks will move on this click.")
                                 api.wait(function()
                                     if self.pending == tx then self:poll(true) end
                                 end)
                             else
-                                finish(tx, "The move was blocked or changed unexpectedly. Check the bags and cursor.")
+                                if api.cursorEmpty() then
+                                    finish(tx, "The move was blocked or changed unexpectedly. Check the bags and mail.")
+                                else
+                                    finish(tx, "An item is still held. Put it down in a free bag slot before retrying.")
+                                end
                             end
                             return
-                        elseif not firstFree(api.mail(limit), limit) then
+                        elseif not placed or not firstFree(api.mail(limit), limit) then
                             finish(tx)
                             return
                         end
