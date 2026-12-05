@@ -1,7 +1,12 @@
 ## Interface: 16001
 ## Title: Mailstrom
-## Notes: Quick attachment of trade skill materials to outgoing mail.
+## Notes: Whole-stack material attachments and a recipient address book for WoW Forever.
 ## Author: Aethelstan Eluneweald of The Iceni
-## Version: 0.1.0
+## Version: 0.2.0
+## SavedVariables: MailstromDB
 
+src/MaterialsData.lua
+src/Materials.lua
+src/Attachments.lua
+src/Client.lua
 Mailstrom.lua

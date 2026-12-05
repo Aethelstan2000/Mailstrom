@@ -1,0 +1,157 @@
+local _, ns = ...
+local function secret(value)
+    return type(issecretvalue) == "function" and issecretvalue(value)
+end
+
+function ns.Readable(value)
+    if not secret(value) then return value end
+end
+
+local function integer(value)
+    return not secret(value) and type(value) == "number" and value >= 0 and value % 1 == 0
+end
+
+local function requireInteger(value)
+    if integer(value) then return value end
+    error("Unreadable numeric mailbox or bag state")
+end
+
+local function itemKey(link)
+    if not secret(link) and type(link) == "string" then
+        return link:match("|H(item:[^|]+)|h") or link:match("^(item:[^|]+)$")
+    end
+end
+
+local function say(message)
+    if DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage("|cff7ec8e3Mailstrom:|r " .. message) end
+end
+ns.Report = say
+
+function ns.Try(action)
+    local ok = pcall(action)
+    if not ok then
+        if ns.attachments then ns.attachments:cancel() end
+        say("Client state was unavailable. Check the mail, bags and cursor before continuing.")
+    end
+    return ok
+end
+
+function ns.SendTab()
+    return MailFrame and MailFrame:IsVisible() and SendMailFrame and SendMailFrame:IsVisible()
+end
+
+local function cursorEmpty()
+    local kind = GetCursorInfo()
+    return not secret(kind) and kind == nil
+end
+
+local function inCombat()
+    return InCombatLockdown()
+end
+
+local function available()
+    return C_Container and type(C_Container.PickupContainerItem) == "function"
+        and type(C_Container.GetContainerNumSlots) == "function"
+        and type(C_Container.GetContainerItemInfo) == "function"
+        and C_Item and type(C_Item.GetItemInfo) == "function"
+        and type(GetCursorInfo) == "function" and type(InCombatLockdown) == "function"
+        and type(ClickSendMailItemButton) == "function" and type(GetSendMailItem) == "function"
+        and type(HasSendMailItem) == "function" and integer(ATTACHMENTS_MAX_SEND)
+        and ATTACHMENTS_MAX_SEND > 0 and ATTACHMENTS_MAX_SEND <= 100
+        and C_Timer and type(C_Timer.After) == "function"
+end
+
+local function bags()
+    local indices = Enum and Enum.BagIndex
+    local last = indices and indices.Bag_4 or NUM_BAG_SLOTS
+    if not integer(last) or last ~= 4 then error("Unknown portable bag range") end
+    local result = { 0, 1, 2, 3, 4 }
+    local reagent = indices and indices.ReagentBag
+    if reagent == last + 1 then result[#result + 1] = reagent end
+    return result
+end
+
+local function bagSize(bag)
+    local size = requireInteger(C_Container.GetContainerNumSlots(bag))
+    if size > 1000 then error("Unexpected bag size") end
+    return size
+end
+
+local function bagItem(bag, slot)
+    local info = C_Container.GetContainerItemInfo(bag, slot)
+    if secret(info) then error("Bag item unavailable") end
+    if info == nil then return nil end
+    local id, count = ns.Readable(info.itemID), ns.Readable(info.stackCount)
+    if not integer(id) or not integer(count) then return {} end
+    return { id = id, count = count, locked = ns.Readable(info.isLocked),
+        bound = ns.Readable(info.isBound), loot = ns.Readable(info.hasLoot),
+        link = itemKey(info.hyperlink) }
+end
+
+local function itemInfo(link)
+    local _, _, _, _, _, _, _, _, _, _, _, class, subclass, bind = C_Item.GetItemInfo(link)
+    return ns.Readable(class), ns.Readable(subclass), ns.Readable(bind)
+end
+
+local function mail(limit)
+    local slots = {}
+    for slot = 1, limit do
+        local present = HasSendMailItem(slot)
+        if secret(present) or type(present) ~= "boolean" then error("Unknown attachment occupancy") end
+        if present then
+            local name, id, _, count = GetSendMailItem(slot)
+            local link = type(GetSendMailItemLink) == "function" and itemKey(GetSendMailItemLink(slot)) or nil
+            -- Keep occupied but unresolved slots distinct from actual free slots.
+            slots[slot] = { name = ns.Readable(name), id = ns.Readable(id), count = ns.Readable(count), link = link }
+        end
+    end
+    return slots
+end
+
+local function ownsCursor(tx)
+    local kind, id, link = GetCursorInfo()
+    return not secret(kind) and not secret(id) and kind == "item" and id == tx.item.id
+        and itemKey(link) == tx.item.link
+end
+
+local function move(tx)
+    if not ns.SendTab() or inCombat() or not cursorEmpty() or HasSendMailItem(tx.target) ~= false then
+        return false
+    end
+    local picked = pcall(C_Container.PickupContainerItem, tx.bag, tx.slot)
+    if picked and ownsCursor(tx) and ns.SendTab() and not inCombat()
+        and HasSendMailItem(tx.target) == false then
+        local dropped = pcall(ClickSendMailItemButton, tx.target, false)
+        if dropped and cursorEmpty() then return true end
+    end
+    -- Never clear or swap someone else's cursor item. A failed drop may leave
+    -- the original stack held; return it only to the now-empty original slot.
+    if not inCombat() and ownsCursor(tx) and bagItem(tx.bag, tx.slot) == nil
+        and HasSendMailItem(tx.target) == false then
+        pcall(C_Container.PickupContainerItem, tx.bag, tx.slot)
+    end
+    return false
+end
+
+local revision = 0
+function ns.WatchSubject()
+    if SendMailSubjectEditBox then
+        SendMailSubjectEditBox:HookScript("OnTextChanged", function(_, userInput)
+            if userInput then revision = revision + 1 end
+        end)
+    end
+end
+
+ns.attachments = ns.NewAttachments({
+    ready = ns.SendTab, available = available, inCombat = inCombat, cursorEmpty = cursorEmpty,
+    limit = function() return requireInteger(ATTACHMENTS_MAX_SEND) end,
+    bags = bags, bagSize = bagSize, bagItem = bagItem, itemInfo = itemInfo, mail = mail, move = move,
+    subject = function() return ns.Readable(SendMailSubjectEditBox:GetText()), revision end,
+    nativeSubject = function() return ns.Readable(SendMailFrame.previousItem) end,
+    setSubject = function(text)
+        -- Avoid the native subject box truncating or changing a longer saved edit.
+        if ns.SendTab() then SendMailSubjectEditBox:SetText(text) end
+    end,
+    wait = function(callback) C_Timer.After(1.5, function() ns.Try(callback) end) end,
+    report = say,
+})
