@@ -41,15 +41,20 @@ def main():
     items = index(read("Item"))
     sparse = index(read("ItemSparse"))
     names = index(read("SpellName"))
-    cooking_lines = {185}
     lines = read("SkillLine")
-    while True:
-        more = {int(r["ID"]) for r in lines if int(r["ParentSkillLineID"] or 0) in cooking_lines}
-        if more <= cooking_lines:
-            break
-        cooking_lines.update(more)
-    cooking_spells = {int(r["Spell"]) for r in read("SkillLineAbility")
-                      if int(r["SkillLine"]) in cooking_lines}
+    abilities = read("SkillLineAbility")
+
+    def profession_spells(root_skill):
+        skill_lines = {root_skill}
+        while True:
+            more = {int(r["ID"]) for r in lines if int(r["ParentSkillLineID"] or 0) in skill_lines}
+            if more <= skill_lines:
+                break
+            skill_lines.update(more)
+        return {int(r["Spell"]) for r in abilities if int(r["SkillLine"]) in skill_lines}
+
+    cooking_spells = profession_spells(185)
+    enchanting_spells = profession_spells(333)
 
     users, outputs = defaultdict(set), defaultdict(set)
     for record in read("SpellReagents"):
@@ -69,6 +74,15 @@ def main():
 
     rows = read_csv(CATALOGUE)
     problems = []
+    cooking_picks = {int(r["item_id"]) for r in rows if r["category"] == "cooking"}
+    cooking_inputs = {item for item, spells in users.items() if spells & cooking_spells}
+    holdouts = read_csv(ROOT / "docs" / "Cooking-holdouts.csv")
+    excluded = {int(r["item_id"]) for r in holdouts if r["reason"].strip()}
+    if len(excluded) != len(holdouts) or cooking_picks & excluded:
+        problems.append("Cooking holdouts have duplicate, unexplained or included rows")
+    if cooking_inputs - cooking_picks != excluded:
+        problems.append("Review unaccounted or stale Cooking holdouts: "
+                        + repr(sorted((cooking_inputs - cooking_picks) ^ excluded)))
     for row in rows:
         category, n = row["category"], int(row["item_id"])
         item, detail = items.get(n, {}), sparse.get(n, {})
@@ -81,10 +95,20 @@ def main():
         used = users[n]
         if category == "cooking":
             used = used & cooking_spells
+            if row["class_id"] not in {"0", "7", "15"}:
+                problems.append(f"cooking/{n}: unsupported ingredient class")
             if not used or outputs[n] & cooking_spells:
                 problems.append(f"cooking/{n}: not a positive Cooking input or also a Cooking output")
+        if category == "enchanting":
+            # Miscellaneous essences must actually have an enchanting use,
+            # rather than merely carrying the word Essence in their title.
+            enchanting_use = used & enchanting_spells
+            if row["subclass_id"] != "12" and not enchanting_use:
+                problems.append(f"enchanting/{n}: no enchanting recipe evidence outside subclass 12")
+            used = enchanting_use or used
         if category == "gems" and (
-            detail.get("Gem_properties") != "0" or detail.get("Socket_match_enchantment_ID") != "0"
+            (row["class_id"], row["subclass_id"]) != ("7", "11")
+            or detail.get("Gem_properties") != "0" or detail.get("Socket_match_enchantment_ID") != "0"
         ):
             problems.append(f"gems/{n}: socket metadata is present")
         if not used and not outputs[n]:
@@ -107,7 +131,9 @@ def main():
             writer.writeheader()
             writer.writerows(rows)
     print(f"Audited {len(rows)} rows for {len({r['item_id'] for r in rows})} IDs; "
-          "exact metadata, binding, recipe evidence and Cooking/Gems guardrails match.")
+          "exact metadata, binding and recipe evidence match.")
+    print(f"All {len(cooking_inputs)} Cooking inputs accounted for: "
+          f"{len(cooking_picks)} included, {len(excluded)} individually held out.")
 
 
 if __name__ == "__main__":

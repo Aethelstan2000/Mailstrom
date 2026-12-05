@@ -63,6 +63,17 @@ test("audited special materials accept ingredients, not same-name or incidental 
     }) do eq(ns.Classify(case[1],case[2],case[3],case[4]),case[5]) end
 end)
 
+test("only recipe-backed elemental essences expand enchanting, not all elemental goods", function()
+    for _, id in ipairs({7076,7078,7080,7082,12803,12808}) do
+        eq(ns.Classify("enchanting",id,7,10),true)
+        eq(ns.Classify("enchanting",id,7,12),false)
+        eq(ns.Classify("gems",id,7,10),false)
+    end
+    eq(ns.Classify("enchanting",7067,7,10),false) -- Elemental Earth is not an approved essence.
+    eq(ns.Classify("cooking",227813,0,5),false) -- Incomplete source identity.
+    eq(ns.Classify("cooking",252948,12,0),false)
+end)
+
 local function item(id, count, changes)
     local i = { id=id, name="Item" .. id, count=count, link="item:" .. id .. ":0",
         locked=false, bound=false, loot=false }

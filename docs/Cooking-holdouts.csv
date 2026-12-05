@@ -1,0 +1,16 @@
+item_id,reason
+2596,Prepared drink (Skin of Dwarven Stout); intentionally not a staple
+2894,Prepared drink (Rhapsody Malt); intentionally not a staple
+4470,Campfire fuel (Simple Wood); not food
+5051,Quest-class raw input (Dig Rat); determine whether mailable in client
+9061,Engineering fuel (Goblin Rocket Fuel); incidental recipe exception held out
+11291,Campfire fuel (Star Wood); not food
+13890,Quest-class raw input (Raw Plated Armorfish); determine whether mailable in client
+17196,Prepared drink (Holiday Spirits); intentionally not a staple
+1205,Prepared drink (Melon Juice); intentionally not a staple
+1645,Prepared drink (Moonberry Juice); intentionally not a staple
+1708,Prepared drink (Sweet Nectar); intentionally not a staple
+8766,Prepared drink (Morning Glory Dew); intentionally not a staple
+227813,No ItemSparse identity; referenced by Darkclaw Bisque spell 470359
+252948,No ItemSparse identity; referenced by Cleansing Stew spell 1255241
+272941,Campfire fuel (Thick Logs); not food
