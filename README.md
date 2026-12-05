@@ -1,2 +1,44 @@
-# Mailstrom
-WoW Forever addon to manage mail boxes.
+# Mailstrom 0.2.0
+
+Mailstrom helps attach crafting materials in World of Warcraft: Forever. It
+never sends mail. You review the draft and click Blizzard's **Send** button.
+
+**Author:** Aethelstan Eluneweald of The Iceni · **Target interface:** 16001
+
+**Status:** Independent review build. Lua 5.1 syntax and offline tests pass;
+the WoW Forever client still needs to be tested.
+
+## Install and use
+
+1. Download the branch as a ZIP and extract it. Rename the extracted addon
+   directory to `Mailstrom`, then put it in
+   `World of Warcraft/_forever_/Interface/AddOns/`. Verify the final path is
+   `AddOns/Mailstrom/Mailstrom.toc` and the `src/` directory is alongside it.
+2. Restart the client and enable **Mailstrom** in the character-selection AddOns
+   menu. If the client reports an interface mismatch, use
+   `/dump select(4, GetBuildInfo())` and report the result.
+3. Open a mailbox, select **Send Mail**, and click Cloth, Herbs, Cooking, Ore,
+   Bars, Leather, Enchanting or Gems. The addon attempts whole stacks in bag
+   order, leaving previous attachments in place. If a move is confirmed later,
+   click the category again to continue. An existing subject is preserved.
+4. Open **Address book** for All, Alts, Guild, Friends and Saved. Search by
+   character or realm. Click a row to fill **To** only. To add a Saved entry, type
+   a name (or `Name-Realm`) and click **Add**. Select a Saved row to rename it
+   or use **Remove** then **Confirm**. Use **New saved address** to start afresh.
+
+Alts are remembered after you log into each character, and Saved entries stay
+on this WoW installation's account-wide SavedVariables. Guild and character
+friends are read live, not saved permanently. Battle.net friends and account
+discovery outside the game are not used. A listed address is not a guarantee
+that the game will allow mail to that character.
+
+## Tests and known limits
+
+Run `./tools/test.sh` from the repository (Lua 5.1 plus Python 3). See the
+[verification checklist](docs/TESTING.md) for representative items and the
+unverified live-client cases. See [development and data notes](docs/IMPLEMENTATION.md)
+for why some materials are deliberately skipped, especially after game updates.
+
+If Blizzard blocks a move or one lasts longer than the confirmation window,
+the addon stops. Check the draft and cursor before continuing; do not assume
+an unconfirmed attachment succeeded or was rolled back.
