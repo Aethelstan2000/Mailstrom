@@ -46,6 +46,18 @@ local function StartsWith(text, prefix)
     return text ~= nil and text:sub(1, #prefix) == prefix
 end
 
+-- Jewelcrafting trade goods that are not uncut gems. This list is a heuristic and is
+-- the main remaining uncertainty for the Gems category; see docs/API_NOTES.md.
+local NON_GEM_JEWELCRAFTING = { " Setting", " Wire", " Chain", " Thread", " Clasp", " Band" }
+
+local function ContainsAny(text, words)
+    if not text then return false end
+    for _, word in ipairs(words) do
+        if text:find(word, 1, true) then return true end
+    end
+    return false
+end
+
 -- item: { classID, subClassID, name }. Returns a category key or nil.
 function ns.Classify(item)
     if not item or item.classID ~= ITEM_CLASS_TRADEGOODS then
@@ -58,7 +70,12 @@ function ns.Classify(item)
     if sub == SUBCLASS.herb then return "herbs" end
     if sub == SUBCLASS.leather then return "leather" end
     if sub == SUBCLASS.enchanting then return "enchanting" end
-    if sub == SUBCLASS.meat then return "cooking" end        -- raw meat and ingredients
+    if sub == SUBCLASS.meat then
+        -- Raw meat and fish share the Meat subclass. Cooked food is a consumable (class 0)
+        -- and should never reach this point; the name check is a defensive second guard.
+        if StartsWith(name, "Cooked ") then return nil end
+        return "cooking"
+    end
 
     if sub == SUBCLASS.metal then
         -- Ores are named "<Metal> Ore". Bars and ingots are named "<Metal> Bar"/"Ingot".
@@ -68,9 +85,13 @@ function ns.Classify(item)
         return nil
     end
 
-    if sub == SUBCLASS.jewelcrafting and StartsWith(name, "Rough ") then
-        -- Uncut gems. Cut gems are class 3 and are already excluded above.
-        -- The "Rough " naming rule is unverified on Forever; see docs/API_NOTES.md.
+    if sub == SUBCLASS.jewelcrafting then
+        -- Uncut gems are Jewelcrafting trade goods whose names do not follow one pattern
+        -- (for example "Rough Blue Sapphire" and "Malachite"). Cut gems are class 3 and are
+        -- excluded above. Jewelcrafting trade goods that are not gems are excluded by
+        -- name (settings, wire, chains, thread, clasps, bands). A nameless item is skipped.
+        if not name or name == "" then return nil end
+        if ContainsAny(name, NON_GEM_JEWELCRAFTING) then return nil end
         return "gems"
     end
 
