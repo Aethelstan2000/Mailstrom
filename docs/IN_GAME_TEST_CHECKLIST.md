@@ -23,7 +23,7 @@ Run `/reload` after copying new files.
 | AT-04 | Carry several ordinary cloth stacks; click **Cloth**. | Whole stacks attach up to free capacity. | NOT RUN |
 | AT-05 | Include bolts of cloth and tailoring armour; click **Cloth**. | Bolts attach; armour stays. | NOT RUN |
 | AT-06 | Raw ingredients and cooked food; click **Cooking**. | Raw ingredients attach; cooked food stays. | NOT RUN |
-| AT-07 | Uncut and cut gems; click **Gems**. | Only "Rough " uncut gems attach. Record any uncut gem names that do not match. | NOT RUN |
+| AT-07 | Uncut and cut gems; click **Gems**. | Uncut gems attach (any name); cut gems (class 3) and settings/wire do not. Record any uncut gem name that does not attach, and any non-gem that does. | NOT RUN |
 | — | Click **Ore** and **Bars** with ore, bars and stone. | Ore only in Ore; bars only in Bars; stone never. | NOT RUN |
 | — | Click **Herbs**, **Leather**, **Enchanting**. | Only the matching raw material types attach. | NOT RUN |
 | AT-08 | Pre-fill some attachment slots; click a category. | Existing attachments kept; only free slots used. | NOT RUN |
@@ -42,6 +42,10 @@ Run `/reload` after copying new files.
 | One click with several matching stacks. | Record whether several stacks attach per click or only one. | NOT RUN |
 | Attachment message timing. | Result appears after the mail updates; no duplicate messages. | NOT RUN |
 | Click again immediately after an attach. | Either a "still updating" message or a correct second attach, never a double count. | NOT RUN |
+| Partial result: if one stack refuses to attach. | Message says "Confirmed N of M" and lists stacks that could not be confirmed. No success claim for the refused stack. | NOT RUN |
+| Manual change during an attempt (drag a different item into the mail). | Report includes "Other attachments changed during the attempt". The manual item is not reported as a category stack. | NOT RUN |
+| Item left on the cursor by the client. | Attempts stop; warning shown; nothing is picked up or dropped by the addon. Check the cursor and the mail manually. | NOT RUN |
+| Mailbox closed during an attempt, then reopened. | No stale report after reopening; a new attempt works. | NOT RUN |
 
 ## Audit command
 
@@ -51,3 +55,27 @@ Run `/reload` after copying new files.
 | Run `/mailstrom audit` with mixed bags (no mail needed). | Summary counts per category, then one line per trade good: `bag:slot name [class/subclass] -> category`. | NOT RUN |
 | Compare audit output with the expected categories in `tests/fixtures/materials.lua`. | Record any mismatch with name, class, subclass and bag line. Send these back to fix the rules. | NOT RUN |
 | Unvalidated raw fish in bags. | Summary reports the count, and those items are not attached. | NOT RUN |
+
+## Forever API and UI verification (issue #8)
+
+Documentation and static status comes from the Warcraft Wiki (Forever game type, TOC 16001) and
+repository tests. **None of the in-client items below has been run.** Record PASS / FAIL / NOT RUN with
+the client build (`/dump select(4, GetBuildInfo())`) and reproduction notes.
+
+| Item | Documentation / static status | In-client status |
+| --- | --- | --- |
+| `## Interface: 16001` loads on Forever | Documented (TOC format page, Forever = 16001) | NOT RUN |
+| `MailFrame` / `SendMailFrame` show/hide hooks drive the panel | Frame names not confirmed from Forever UI source (not reachable here) | NOT RUN |
+| `SendMailSubjectEditBox` exists and accepts `SetText` | Not documented here; Blizzard widget name assumed | NOT RUN |
+| `SendMailNameEditBox` exists and accepts `SetText` | Not documented here; Blizzard widget name assumed | NOT RUN |
+| `MailstromDB` SavedVariables round trip (add, `/reload`, reopen) | TOC directive documented; Forever 1.60.1 notes say SavedVariables loading was fixed in 1.60.1 build 70009 | NOT RUN |
+| `GetGuildRosterInfo` (name with realm, online flag, offline members) | Documented for Forever | NOT RUN |
+| `C_GuildInfo.GuildRoster` (roster refresh) | Not confirmed in the Forever page text reviewed; guarded | NOT RUN |
+| `C_FriendList.GetFriendInfoByIndex` (name, connected) | Documented for Forever | NOT RUN |
+| `C_FriendList.GetNumFriends` / `ShowFriends` | Not separately confirmed; guarded and falls back to a message | NOT RUN |
+| `UnitName("player")` at `PLAYER_LOGIN` | Forever 1.60.1 notes: returned "Unknown" before PLAYER_LOGIN was fixed; addon records alts only at PLAYER_LOGIN | NOT RUN |
+| `GetNormalizedRealmName` / `GetRealmName` | Assumed standard; not separately confirmed | NOT RUN |
+| Ore and bar name rules on representative items | English-name heuristic; localisation limitation documented | NOT RUN |
+| Gem name rule on uncut gems without the "Rough " prefix | Heuristic; check with `/mailstrom audit` | NOT RUN |
+| Panel and Recipients popup placement, scroll, search, manual entry | Layout only; cannot be verified without the client | NOT RUN |
+| No uncontrolled Lua errors at load, mail open/close, popup open/close | Mocked load path only (tests/test_attach.lua) | NOT RUN |
