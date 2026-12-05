@@ -29,7 +29,7 @@ reagents; uncut gems (non-jewellery Jewelcrafting trade goods). Finished gear is
 
 ## Status
 
-Version 0.1.1: attachment engine and classification are implemented and covered by automated tests
+Version 0.2.0: attachment engine, classification and subject autofill are implemented and covered by automated tests
 that run outside the game. They have **not yet been verified in the Forever client**. See
 `docs/IN_GAME_TEST_CHECKLIST.md`.
 

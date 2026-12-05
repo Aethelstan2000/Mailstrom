@@ -1,4 +1,4 @@
-Mailstrom v0.1.1 — World of Warcraft: Forever
+Mailstrom v0.2.0 — World of Warcraft: Forever
 Author: Aethelstan Eluneweald of The Iceni
 
 INSTALLATION
@@ -34,5 +34,8 @@ KNOWN LIMITATIONS
   of not attaching uncertain items.
 * Existing attachments are never replaced. The client may limit how many stacks
   attach per click; click again for more.
+
+Subject: when attachments are confirmed and the subject is blank, it is set to "<Category> materials"
+(Herbs: "Herbs"). A subject you have typed is never changed.
 
 No automatic sending, saved recipients, address book or settings in this version.

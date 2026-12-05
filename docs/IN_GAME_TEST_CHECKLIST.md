@@ -47,6 +47,15 @@ Run `/reload` after copying new files.
 | Item left on the cursor by the client. | Attempts stop; warning shown; nothing is picked up or dropped by the addon. Check the cursor and the mail manually. | NOT RUN |
 | Mailbox closed during an attempt, then reopened. | No stale report after reopening; a new attempt works. | NOT RUN |
 
+## Subject autofill (0.2.0)
+
+| ID | Step | Expected | Result |
+| --- | --- | --- | --- |
+| AT-16 | Blank subject; attach Cloth successfully. | Subject becomes `Cloth materials` once. | NOT RUN |
+| AT-17 | Type a subject; attach items. | Subject unchanged. | NOT RUN |
+| AT-18 | Blank subject; click a category with no matching items. | Subject stays blank. | NOT RUN |
+| AT-19 | After autofill, attach another category. | Subject unchanged. | NOT RUN |
+
 ## Audit command
 
 | Step | Expected | Result |
