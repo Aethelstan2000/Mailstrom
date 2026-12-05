@@ -6,15 +6,70 @@ local _, ns = ...
 -- zero slots, so including 5 is harmless on clients without a reagent bag.
 ns.BagIDs = { 0, 1, 2, 3, 4, 5 }
 
--- getSendItem(index) returns the attached item name, or nil for an empty attachment slot.
-function ns.CountAttachments(getSendItem, maxSlots)
-    local count = 0
+-- getSendItem(index) mirrors GetSendMailItem: name, itemID, texture, count.
+-- Returns the occupied attachment slots as { itemID, count, name } in slot order.
+function ns.ReadAttachments(getSendItem, maxSlots)
+    local attachments = {}
     for index = 1, maxSlots do
-        if getSendItem(index) then
-            count = count + 1
+        local name, itemID, _, count = getSendItem(index)
+        if name then
+            attachments[#attachments + 1] = { itemID = itemID, count = count or 1, name = name }
         end
     end
-    return count
+    return attachments
+end
+
+function ns.CountAttachments(getSendItem, maxSlots)
+    return #ns.ReadAttachments(getSendItem, maxSlots)
+end
+
+-- Confirms attempted stacks by identity, not by a change in total count.
+--
+-- before:   attachments read before the first attempt
+-- after:    attachments read later
+-- attempts: the stacks that were actually requested (entries with itemID and stackCount)
+--
+-- Each attempt is matched to a newly appearing attachment with the same itemID and count.
+-- Returns confirmed (attempts that are present), unmatched (attempts not seen) and
+-- unexpected (count of new attachments that match no attempt, such as manual changes).
+function ns.ReconcileAttachments(before, after, attempts)
+    local function Key(item)
+        return tostring(item.itemID) .. ":" .. tostring(item.count)
+    end
+
+    local preexisting = {}
+    for _, item in ipairs(before) do
+        local key = Key(item)
+        preexisting[key] = (preexisting[key] or 0) + 1
+    end
+
+    local newItems = {}
+    for _, item in ipairs(after) do
+        local key = Key(item)
+        if (preexisting[key] or 0) > 0 then
+            preexisting[key] = preexisting[key] - 1
+        else
+            newItems[#newItems + 1] = item
+        end
+    end
+
+    local confirmed, unmatched = {}, {}
+    for _, attempt in ipairs(attempts) do
+        local found
+        for index, item in ipairs(newItems) do
+            if item.itemID == attempt.itemID and item.count == attempt.stackCount then
+                found = index
+                break
+            end
+        end
+        if found then
+            table.remove(newItems, found)
+            confirmed[#confirmed + 1] = attempt
+        else
+            unmatched[#unmatched + 1] = attempt
+        end
+    end
+    return confirmed, unmatched, #newItems
 end
 
 -- api must provide:
