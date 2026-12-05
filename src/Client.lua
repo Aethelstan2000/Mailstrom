@@ -58,6 +58,7 @@ local function available()
         and type(ClickSendMailItemButton) == "function" and type(GetSendMailItem) == "function"
         and type(HasSendMailItem) == "function" and integer(ATTACHMENTS_MAX_SEND)
         and ATTACHMENTS_MAX_SEND > 0 and ATTACHMENTS_MAX_SEND <= 100
+        and SendMailSubjectEditBox and type(SendMailSubjectEditBox.GetText) == "function"
         and C_Timer and type(C_Timer.After) == "function"
 end
 
@@ -114,21 +115,33 @@ local function ownsCursor(tx)
         and itemKey(link) == tx.item.link
 end
 
+local function freeToDrop(tx)
+    return ns.SendTab() and not inCombat()
+        and not (SendMailFrameLockSendMail and SendMailFrameLockSendMail:IsShown())
+        and ns.Readable(HasSendMailItem(tx.target)) == false
+end
+
 local function move(tx)
-    if not ns.SendTab() or inCombat() or not cursorEmpty() or HasSendMailItem(tx.target) ~= false then
+    if not freeToDrop(tx) or not cursorEmpty() then
         return false
     end
     local picked = pcall(C_Container.PickupContainerItem, tx.bag, tx.slot)
-    if picked and ownsCursor(tx) and ns.SendTab() and not inCombat()
-        and HasSendMailItem(tx.target) == false then
+    if picked and ownsCursor(tx) and freeToDrop(tx) then
         local dropped = pcall(ClickSendMailItemButton, tx.target, false)
         if dropped and cursorEmpty() then return true end
     end
     -- Never clear or swap someone else's cursor item. A failed drop may leave
     -- the original stack held; return it only to the now-empty original slot.
-    if not inCombat() and ownsCursor(tx) and bagItem(tx.bag, tx.slot) == nil
-        and HasSendMailItem(tx.target) == false then
-        pcall(C_Container.PickupContainerItem, tx.bag, tx.slot)
+    if freeToDrop(tx) and ownsCursor(tx) then
+        local source = bagItem(tx.bag, tx.slot)
+        if not source then
+            pcall(C_Container.PickupContainerItem, tx.bag, tx.slot)
+        elseif source.locked == true and source.id == tx.item.id and source.link == tx.item.link
+            and source.count == tx.item.count and type(ClearCursor) == "function" then
+            -- Some paths retain a locked representation of the picked stack.
+            -- Deselect only our exact verified stack; the client returns it.
+            pcall(ClearCursor)
+        end
     end
     return false
 end
@@ -149,7 +162,6 @@ ns.attachments = ns.NewAttachments({
     subject = function() return ns.Readable(SendMailSubjectEditBox:GetText()), revision end,
     nativeSubject = function() return ns.Readable(SendMailFrame.previousItem) end,
     setSubject = function(text)
-        -- Avoid the native subject box truncating or changing a longer saved edit.
         if ns.SendTab() then SendMailSubjectEditBox:SetText(text) end
     end,
     wait = function(callback) C_Timer.After(1.5, function() ns.Try(callback) end) end,

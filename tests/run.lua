@@ -1,0 +1,265 @@
+local ns = {}
+local ran = 0
+local function loadAddon(path)
+    assert(loadfile(path))("Mailstrom", ns)
+end
+for _, f in ipairs({ "MaterialsData", "Materials", "Attachments", "AddressBook" }) do
+    loadAddon("src/" .. f .. ".lua")
+end
+local function eq(a, b)
+    assert(a == b, ("expected %s, got %s"):format(tostring(b), tostring(a)))
+end
+local function test(name, fn)
+    local ok, message = pcall(fn)
+    if not ok then error(name .. ": " .. message, 0) end
+    ran = ran + 1
+    print("ok - " .. name)
+end
+
+test("all catalogue rows map the intended IDs and reject metadata mismatches", function()
+    local distinct = 0
+    for id, d in pairs(ns.materialIDs) do
+        distinct = distinct + 1
+        for _, c in ipairs(ns.categories) do
+            eq(ns.Classify(c.key, id, d[1], d[2]), d[c.key] == true)
+            eq(ns.Classify(c.key, id, d[1] + 100, d[2]), false)
+            eq(ns.Classify(c.key, id, d[1], d[2] + 100), false)
+        end
+    end
+    assert(distinct > 250)
+end)
+
+test("strict classification fixtures for all eight categories", function()
+    local fixtures = {
+        {"cloth", 2589, 7, 5, true}, {"cloth", 2996, 7, 5, true}, {"cloth", 2570, 4, 1, false},
+        {"cloth", 2320, 7, 5, false}, {"herbs", 2447, 7, 9, true}, {"herbs", 118, 0, 1, false},
+        {"cooking", 769, 7, 8, true}, {"cooking", 13755, 0, 5, true},
+        {"cooking", 2678, 7, 11, true}, {"cooking", 249796, 0, 5, true},
+        {"cooking", 6888, 0, 5, false}, {"cooking", 13929, 0, 5, false},
+        {"ore", 2770, 7, 7, true}, {"ore", 249426, 7, 7, true}, {"ore", 2836, 7, 7, false},
+        {"ore", 2840, 7, 7, false}, {"bars", 17203, 7, 7, true}, {"bars", 251291, 7, 7, true},
+        {"bars", 2770, 7, 7, false}, {"bars", 7966, 7, 7, false},
+        {"leather", 4231, 7, 6, true}, {"leather", 249429, 7, 6, true},
+        {"leather", 2304, 0, 6, false}, {"leather", 4289, 7, 6, false},
+        {"enchanting", 10940, 7, 12, true}, {"enchanting", 20725, 7, 12, true},
+        {"enchanting", 6218, 7, 12, false}, {"enchanting", 20746, 7, 12, false},
+        {"gems", 774, 7, 11, true}, {"gems", 12364, 7, 11, true}, {"gems", 12811, 7, 11, false},
+        {"gems", 23094, 3, 0, false}, {"gems", 774, 3, 0, false}, {"ore", 999999, 7, 7, false},
+    }
+    for _, row in ipairs(fixtures) do eq(ns.Classify(row[1], row[2], row[3], row[4]), row[5]) end
+end)
+
+local function item(id, count, changes)
+    local i = { id=id, name="Item" .. id, count=count, link="item:" .. id .. ":0",
+        locked=false, bound=false, loot=false }
+    for k, v in pairs(changes or {}) do i[k] = v end
+    return i
+end
+
+local function fixture()
+    local s = { open=true, combat=false, cursor=false, available=true, limit=4,
+        bags={[0]={},[1]={}}, slots={}, subject="", revision=0, moved={}, reports={}, writes=0 }
+    local api = {
+        available=function() return s.available end, ready=function() return s.open end,
+        inCombat=function() return s.combat end, cursorEmpty=function() return not s.cursor end,
+        limit=function() return s.limit end, bags=function() return {0,1} end,
+        bagSize=function() return 5 end, bagItem=function(b,i) return s.bags[b][i] end,
+        itemInfo=function(link)
+            local d = ns.materialIDs[tonumber(link:match("item:(%d+)"))]
+            if not s.noInfo and d then return d[1], d[2], s.bind or 0 end
+        end,
+        mail=function()
+            local copy = {}
+            for k, v in pairs(s.slots) do copy[k] = v end
+            return copy
+        end,
+        move=function(tx)
+            s.moved[#s.moved+1] = ("%d:%d>%d"):format(tx.bag,tx.slot,tx.target)
+            if s.blocked then return false end
+            s.bags[tx.bag][tx.slot] = nil
+            if s.deferred then
+                s.deferredTarget, s.deferredItem = tx.target, tx.item
+            else
+                s.slots[tx.target] = tx.item
+            end
+            if s.auto then
+                local t = tx.item
+                s.native = t.name .. (t.count > 1 and (" ("..t.count..")") or "")
+                s.subject = s.native
+            end
+            return true
+        end,
+        subject=function() return s.subject,s.revision end,
+        nativeSubject=function() return s.native end,
+        setSubject=function(t) s.subject=t; s.writes=s.writes+1 end,
+        wait=function(fn) s.timer=fn end,
+        report=function(t) s.reports[#s.reports+1]=t end,
+    }
+    return s, ns.NewAttachments(api), api
+end
+
+test("attach in bag order, whole stacks into holes; preserve mail, stop at capacity", function()
+    local s, a = fixture()
+    local old = item(9999, 3)
+    s.slots[2] = old
+    s.bags[0][2], s.bags[0][4] = item(2589, 9), item(2996, 2)
+    s.bags[1][1], s.bags[1][2] = item(2592, 5), item(2589, 3)
+    a:attach("cloth", "Cloth")
+    eq(table.concat(s.moved, ","), "0:2>1,0:4>3,1:1>4")
+    eq(s.slots[2], old)
+    eq(s.slots[1].count,9)
+    eq(s.bags[1][2].count,3)
+    eq(s.subject,"Cloth materials")
+    eq(#s.reports,1)
+    eq(s.reports[1],"Attached 3 cloth stacks.")
+    a:attach("cloth","Cloth")
+    eq(s.reports[2],"No free attachment slots.")
+end)
+
+test("multiple categories retain existing contents and first subject", function()
+    local s,a=fixture()
+    s.bags[0][1],s.bags[0][2]=item(2589,3),item(2447,10)
+    a:attach("cloth","Cloth");a:attach("herbs","Herbs")
+    eq(s.slots[1].id,2589);eq(s.slots[2].id,2447)
+    eq(s.subject,"Cloth materials");eq(s.writes,1)
+end)
+
+test("busy cursor, missing APIs, combat, closed tab and prohibited items do not move", function()
+    for _, field in ipairs({"open","combat","cursor","available","bind","noInfo"}) do
+        local s,a=fixture()
+        s.bags[0][1]=item(2589,3)
+        local values={open=false,combat=true,cursor=true,available=false,bind=1,noInfo=true}
+        s[field]=values[field]
+        a:attach("cloth","Cloth")
+        eq(#s.moved,0);eq(s.subject,"")
+    end
+    local s,a=fixture()
+    s.bags[0][1]=item(2589,1,{bound=true})
+    s.bags[0][2]=item(2589,1,{locked=true})
+    s.bags[0][3]=item(2589,1,{loot=true})
+    s.bags[0][4]=item(999999,1)
+    a:attach("cloth","Cloth")
+    eq(#s.moved,0);eq(s.writes,0)
+end)
+
+test("candidate is revalidated before moving", function()
+    local s,a,api=fixture()
+    local reads=0
+    api.bagItem=function(bag,slot)
+        if bag ~= 0 then return end
+        if slot==1 and reads==0 then reads=reads+1;return item(2589,1) end
+        if slot==1 then return item(2589,2) end
+    end
+    a:attach("cloth","Cloth")
+    eq(#s.moved,0)
+end)
+
+test("failed move does not count, autosubject, or try the next stack", function()
+    local s,a=fixture()
+    s.bags[0][1],s.bags[0][2]=item(2589,3),item(2996,1)
+    s.blocked=true
+    a:attach("cloth","Cloth")
+    eq(#s.moved,1);eq(s.timer,nil);eq(s.writes,0);eq(s.slots[1],nil)
+    assert(s.reports[1]:find("blocked",1,true))
+end)
+
+test("deferred move is observed, not retried; cannot fill a changed draft", function()
+    local s,a=fixture()
+    s.bags[0][1],s.bags[0][2]=item(2589,3),item(2996,1)
+    s.deferred=true
+    a:attach("cloth","Cloth")
+    eq(#s.moved,1);eq(s.subject,"");assert(s.timer)
+    a:attach("cloth","Cloth");eq(#s.moved,1)
+    s.slots[s.deferredTarget]={}
+    a:poll(false);eq(s.writes,0)
+    s.slots[s.deferredTarget]=s.deferredItem
+    a:poll(false);eq(s.subject,"Cloth materials");eq(#s.moved,1)
+    s.timer();eq(s.writes,1)
+    local t,b=fixture()
+    t.bags[0][1]=item(2589,3);t.deferred=true
+    b:attach("cloth","Cloth")
+    b:cancel()
+    t.slots[t.deferredTarget]=t.deferredItem;t.timer()
+    eq(t.writes,0)
+end)
+
+test("unverified, mismatched or externally changed mail never confirms", function()
+    for _, variant in ipairs({"timeout","wrongStack","differentSlot"}) do
+        local s,a=fixture()
+        s.bags[0][1]=item(2589,3);s.deferred=true
+        a:attach("cloth","Cloth")
+        if variant=="wrongStack" then s.slots[1]=item(2589,2) end
+        if variant=="differentSlot" then s.slots[1]=item(2589,3);s.slots[2]=item(2447,1) end
+        s.timer()
+        eq(s.writes,0);eq(#s.moved,1)
+        assert(s.reports[1]:find("Could not verify",1,true))
+    end
+end)
+
+test("autofill respects whitespace, native default, original text and user edits", function()
+    eq(ns.SubjectChoice("   ","   ",nil,"Cloth",true),"Cloth materials")
+    eq(ns.SubjectChoice("","Raw cloth (2)","Raw cloth (2)","Cloth",true),"Cloth materials")
+    eq(ns.SubjectChoice("","Other text","Raw cloth (2)","Cloth",true),nil)
+    eq(ns.SubjectChoice("custom","custom",nil,"Cloth",true),nil)
+    eq(ns.SubjectChoice("custom","Raw cloth (2)","Raw cloth (2)","Cloth",true),"custom")
+    eq(ns.SubjectChoice("","",nil,"Cloth",false),nil)
+    local s,a=fixture()
+    s.bags[0][1]=item(2589,8);s.auto=true
+    a:attach("cloth","Cloth");eq(s.subject,"Cloth materials")
+    local t,b=fixture()
+    t.bags[0][1]=item(2589,3);t.deferred=true
+    b:attach("cloth","Cloth")
+    t.subject,t.revision="Player edit",1
+    t.slots[t.deferredTarget]=t.deferredItem
+    b:poll()
+    eq(t.subject,"Player edit");eq(t.writes,0)
+end)
+
+test("address keys preserve multiword names and distinguish realms", function()
+    local a=ns.Address("  Ana Light -Other ", "Suramar")
+    eq(a,nil)
+    eq(ns.Address("Ana Light-Other Realm","Home").address,"Ana Light-OtherRealm")
+    eq(ns.Address("  Ana Light  ","Home").key,"ana light-home")
+    eq(ns.Address("Ana Light","Other").key,"ana light-other")
+    eq(ns.Address("A |Hfake","Home"),nil)
+    eq(ns.Address("A-X-Y","Home"),nil)
+    eq(ns.Address("A-B, C","Home"),nil)
+    eq(ns.Address("Äna Lumière-Home","Other").address,"Äna Lumière-Home")
+end)
+
+test("account book merges four sources, preserves realms and excludes the current alt", function()
+    local db={alts={},saved={}}
+    local b=ns.NewBook(db)
+    b:remember("Ana Light","Home")
+    b:remember("Current Character","Home")
+    assert(b:save("Ana Light"))
+    local rows=b:rows({"ANA LIGHT-Home","Ana Light-Other","Zed"}, {"Ana Light","Bob"})
+    eq(#rows,4)
+    eq(rows[1].key,"ana light-home")
+    assert(rows[1].sources.Alts and rows[1].sources.Guild and rows[1].sources.Friends and rows[1].sources.Saved)
+    eq(rows[1].tags,"Alts, Guild, Friends, Saved")
+    eq(rows[1].address,"Ana Light-Home")
+    eq(rows[2].address,"Ana Light-Other")
+    eq(rows[3].name,"Bob")
+    eq(#b:rows(nil,nil,"Alts","Current"),0)
+    eq(#b:rows(nil,nil,"Guild",""),0)
+    eq(#b:rows({"Ana Light-Other"},nil,"Guild","OTHER"),1)
+end)
+
+test("manual entries add, rename and remove without modifying live contacts", function()
+    local storage={alts={},saved={}}
+    local b=ns.NewBook(storage);b:remember("Current","Home")
+    assert(b:save("A Name"));eq(b:save("a name-home"),false)
+    assert(b:save("B Name-Elsewhere"))
+    eq(b:save("B Name-Elsewhere","a name-home"),false)
+    assert(b:save("C Name-Elsewhere","a name-home"))
+    local reloaded=ns.NewBook(storage);reloaded:remember("Other Alt","Other")
+    local guild={"B Name-Elsewhere"}
+    local rows=reloaded:rows(guild,nil,"Saved")
+    eq(#rows,2);eq(rows[2].address,"C Name-Elsewhere")
+    assert(reloaded:remove(rows[1].key))
+    eq(#reloaded:rows(guild,nil,"Saved"),1);eq(#guild,1)
+    eq(reloaded:rows(guild,nil,"Guild")[1].address,"B Name-Elsewhere")
+end)
+
+print(("%d test cases passed"):format(ran))

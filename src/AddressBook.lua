@@ -74,14 +74,13 @@ function ns.NewBook(storage)
             local row = byKey[entry.key]
             if not row then
                 row = entry
-                -- Use the unqualified native form only when the local realm is
-                -- known to match. Explicit cross-realm addressing is preserved.
-                if row.realm and self.realm and fold(row.realm) == fold(self.realm) then
-                    row.address = row.name
-                end
+                -- Use the native unqualified local form for originally bare
+                -- addresses; a known explicit realm is never dropped.
+                row.address = entry.address
                 row.sources = {}
                 byKey[entry.key] = row
             end
+            if entry.address == entry.full and entry.realm then row.address = entry.full end
             row.sources[source] = true
         end
 

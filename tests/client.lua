@@ -1,0 +1,185 @@
+-- Minimal Forever UI/API double. These checks run the shipped TOC and hooks;
+-- acceptance inside the actual game remains separate.
+local ns, frames, messages, timers = {}, {}, {}, {}
+local events
+local function make(kind, parent)
+    local f = { kind=kind, parent=parent, shown=true, height=25, width=40,
+        scale=1, script={}, hooks={}, text="", enabled=true }
+    function f:SetScript(e, fn) self.script[e]=fn end
+    function f:HookScript(e, fn) self.hooks[e]=fn end
+    function f:fire(e,...)
+        if self.script[e] then self.script[e](self,...) end
+        if self.hooks[e] then self.hooks[e](self,...) end
+    end
+    function f:RegisterEvent() events=self end
+    function f:SetSize(w,h) self.width,self.height=w,h end
+    function f:SetPoint(...) self.anchor={...} end
+    function f:ClearAllPoints() self.anchor=nil end
+    function f:IsShown() return self.shown end
+    function f:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
+    function f:Show()
+        local changed=not self.shown; self.shown=true
+        if changed then self:fire("OnShow") end
+    end
+    function f:Hide()
+        local changed=self.shown; self.shown=false
+        if changed then self:fire("OnHide") end
+    end
+    function f:SetText(value)
+        if self.text==value then return end
+        self.text=value
+        self:fire("OnTextChanged",false)
+    end
+    function f:GetText() return self.text end
+    function f:SetEnabled(e) self.enabled=e end
+    function f:GetFrameLevel() return 0 end
+    function f:GetFontString() return make("FontString",self) end
+    function f:CreateFontString() return make("FontString",self) end
+    function f:SetMaxLetters(n) self.max=n end
+    function f:GetMaxLetters() return self.max or 96 end
+    function f:SetScale(s) self.scale=s end
+    function f:GetEffectiveScale() return self.scale end
+    function f:GetRight() return 480 end
+    function f:GetTop() return 700 end
+    function f:GetLeft() return 35 end
+    function f:GetBottom() return 300 end
+    function f:GetWidth() return self.width end
+    function f:GetHeight() return self.height end
+    for _, name in ipairs({"SetFrameStrata","SetFrameLevel","SetBackdrop","SetAutoFocus","EnableMouse",
+        "SetJustifyH","SetWordWrap","SetFocus","ClearFocus"}) do f[name]=function() end end
+    frames[#frames+1]=f
+    return f
+end
+local function find(label)
+    for _, f in ipairs(frames) do if f.text==label and f.kind=="Button" and f:IsVisible() then return f end end
+end
+local function click(label) assert(find(label),label):fire("OnClick") end
+local function eq(a,b) assert(a==b,tostring(a).." ~= "..tostring(b)) end
+
+CreateFrame=function(kind,_,parent) return make(kind,parent) end
+UIParent=make("Root"); UIParent:SetSize(1600,900)
+MailFrame=make("Mail",UIParent); MailFrame:Hide()
+SendMailFrame=make("Send",MailFrame); SendMailFrame:Hide()
+SendMailSubjectEditBox=make("EditBox",SendMailFrame)
+SendMailNameEditBox=make("EditBox",SendMailFrame)
+SendMailBodyEditBox=make("EditBox",SendMailFrame)
+SendMailFrameLockSendMail=make("Lock",SendMailFrame); SendMailFrameLockSendMail:Hide()
+ATTACHMENTS_MAX_SEND=3
+NUM_BAG_SLOTS=4
+DEFAULT_CHAT_FRAME={AddMessage=function(_,text) messages[#messages+1]=text end}
+C_Timer={After=function(_, fn) timers[#timers+1]=fn end}
+InCombatLockdown=function() return false end
+UnitFullName=function() return "Bweep Cat","Home" end
+IsInGuild=function() return true end
+GetNumGuildMembers=function() return 2 end
+GetGuildRosterInfo=function(i) return ({"Guild Elf","Friend Elf-Outside"})[i] end
+C_GuildInfo={GuildRoster=function() end}
+C_FriendList={GetNumFriends=function() return 1 end,
+    GetFriendInfoByIndex=function() return {name="Friend Elf-Outside",connected=false} end}
+SendMail=function() error("Mailstrom must never send") end
+local bag, slots, cursor, blocked, ghost = {}, {}, nil, false, false
+local picks, drops, recovered = 0,0,0
+local function material(id,count)
+    return {itemID=id, count=count, stackCount=count, hyperlink="|Hitem:"..id..":0|h[Raw Cloth]|h",
+        itemName="Raw Cloth", isLocked=false, isBound=false, hasLoot=false}
+end
+C_Item={GetItemInfo=function()
+    return "Raw Cloth","","",0,0,"","",20,"",1,0,7,5,0,0,nil,true
+end}
+C_Container={
+    GetContainerNumSlots=function(b) return b==0 and 3 or 0 end,
+    GetContainerItemInfo=function(b,s) return b==0 and bag[s] or nil end,
+    PickupContainerItem=function(b,s)
+        eq(b,0);picks=picks+1
+        if cursor then
+            eq(bag[s],nil); bag[s],cursor=cursor,nil
+        else
+            cursor=bag[s]
+            if ghost then bag[s].isLocked=true else bag[s]=nil end
+        end
+    end,
+}
+GetCursorInfo=function()
+    if cursor then return "item", cursor.itemID, cursor.hyperlink end
+end
+HasSendMailItem=function(s) return slots[s]~=nil end
+GetSendMailItem=function(s)
+    local a=slots[s]
+    if a then return a.itemName,a.itemID,1,a.count,1 end
+end
+GetSendMailItemLink=function(s) return slots[s] and slots[s].hyperlink end
+ClearCursor=function()
+    assert(cursor==bag[1]);cursor.isLocked=false;cursor=nil;recovered=recovered+1
+end
+ClickSendMailItemButton=function(s,right)
+    drops=drops+1
+    eq(right,false);eq(slots[s],nil);assert(cursor)
+    if blocked then return end
+    slots[s],cursor=cursor,nil
+    if SendMailSubjectEditBox:GetText()=="" then
+        SendMailFrame.previousItem="Raw Cloth ("..slots[s].count..")"
+        SendMailSubjectEditBox:SetText(SendMailFrame.previousItem)
+    end
+end
+
+for line in io.lines("Mailstrom.toc") do
+    if line:match("%.lua$") then assert(loadfile(line))("Mailstrom",ns) end
+end
+events:fire("OnEvent","ADDON_LOADED","Mailstrom")
+events:fire("OnEvent","PLAYER_LOGIN")
+MailFrame:Show()
+eq(find("Cloth"),nil)
+SendMailFrame:Show()
+for _, label in ipairs({"Cloth","Herbs","Cooking","Ore","Bars","Leather","Enchanting","Gems","Address book"}) do
+    assert(find(label),"missing button "..label)
+end
+eq(find("Cloth").parent.parent,MailFrame)
+eq(find("Cloth").parent.anchor[3],"TOPRIGHT")
+bag[1]=material(2589,4)
+slots[1]=material(2447,2)
+click("Cloth")
+eq(slots[1].itemID,2447);eq(slots[2].itemID,2589);eq(slots[2].count,4);eq(cursor,nil)
+-- The test supplies the first attachment as herbs and the simulated Blizzard
+-- title from cloth; only an actual title match is eligible for replacement.
+eq(SendMailSubjectEditBox:GetText(),"Raw Cloth (4)")
+slots[1],slots[2]=nil,nil
+SendMailSubjectEditBox:SetText("")
+bag[1]=material(2589,2)
+click("Cloth")
+eq(SendMailSubjectEditBox:GetText(),"Cloth materials")
+
+bag[1]=material(2589,3);blocked=true
+click("Cloth")
+eq(cursor,nil);eq(bag[1].count,3)
+ghost=true
+click("Cloth")
+eq(cursor,nil);eq(bag[1].isLocked,false);eq(recovered,1)
+blocked=false;ghost=false
+local oldPicks=picks
+SendMailFrameLockSendMail:Show()
+click("Cloth")
+eq(picks,oldPicks)
+SendMailFrameLockSendMail:Hide()
+cursor=material(2996,6)
+click("Cloth")
+eq(picks,oldPicks);eq(cursor.itemID,2996);cursor=nil
+
+SendMailNameEditBox:SetText("Original")
+SendMailBodyEditBox:SetText("Do not change")
+click("Address book")
+click("Friend Elf-Outside  (Guild, Friends)")
+eq(SendMailNameEditBox:GetText(),"Friend Elf-Outside")
+eq(SendMailSubjectEditBox:GetText(),"Cloth materials")
+eq(SendMailBodyEditBox:GetText(),"Do not change")
+eq(slots[1].count,2)
+GetNumGuildMembers=function() error("Roster unavailable") end
+events:fire("OnEvent","GUILD_ROSTER_UPDATE")
+eq(find("Guild Elf-Home  (Guild)"),nil)
+assert(find("Friend Elf-Outside  (Friends)"))
+SendMailFrame:Hide()
+eq(find("Cloth"),nil);eq(find("Friend Elf-Outside  (Friends)"),nil)
+SendMailFrame:Show();eq(find("Friend Elf-Outside  (Friends)"),nil)
+MailFrame:Hide();eq(find("Cloth"),nil)
+assert(MailstromDB.alts["bweep cat-home"])
+assert(drops>=4)
+print("Integrated client double passed: TOC, visibility, transactions, cursor recovery, fields and live contacts")

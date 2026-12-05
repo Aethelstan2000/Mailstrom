@@ -129,9 +129,16 @@ local function build(panel)
                 ns.Report("This address may not fit the recipient field. Please enter it manually.")
                 return
             end
+            local previous = ns.Readable(field:GetText())
+            if type(previous) ~= "string" then
+                ns.Report("The client recipient field is unavailable.")
+                return
+            end
             field:SetText(row.address)
-            if field:GetText() ~= row.address then
-                ns.Report("The client changed the recipient text. Verify the To field before sending.")
+            local after = ns.Readable(field:GetText())
+            if after ~= row.address then
+                if ns.SendTab() then field:SetText(previous) end
+                ns.Report("The client did not accept the exact address. Please enter and verify it manually.")
             end
         end
     end
@@ -141,6 +148,7 @@ local function build(panel)
         local row = button(picker, "", 338, 21, 13, -111 - (i - 1) * 22, function(self)
             ns.Try(function() selectRow(self.entry) end)
         end)
+        row:GetFontString():ClearAllPoints()
         row:GetFontString():SetWordWrap(false)
         row:GetFontString():SetPoint("LEFT", 6, 0)
         row:GetFontString():SetPoint("RIGHT", -6, 0)
@@ -213,14 +221,23 @@ local function build(panel)
     picker:Hide()
 
     picker.position = function()
-        picker:ClearAllPoints()
-        local edge = panel:GetRight()
-        local panelRatio = panel:GetEffectiveScale() / UIParent:GetEffectiveScale()
-        if edge and (edge + picker:GetWidth() + 8) * panelRatio <= UIParent:GetWidth() then
-            picker:SetPoint("TOPLEFT", panel, "TOPRIGHT", 6, 0)
-        else
-            picker:SetPoint("TOPLEFT", MailFrame, "BOTTOMLEFT", 0, -6)
+        local rootScale = UIParent:GetEffectiveScale()
+        local ratio = panel:GetEffectiveScale() / rootScale
+        local right, top = panel:GetRight(), panel:GetTop()
+        local left, mailTop, bottom = MailFrame:GetLeft(), MailFrame:GetTop(), MailFrame:GetBottom()
+        if not right or not top or not left or not mailTop or not bottom then return false end
+        local screenW, screenH = UIParent:GetWidth() / ratio, UIParent:GetHeight() / ratio
+        local function place(anchor, parent, point, x, y, w, h)
+            local scale = math.min(1, w / picker:GetWidth(), h / picker:GetHeight())
+            if scale < 0.75 then return false end
+            picker:SetScale(scale)
+            picker:ClearAllPoints()
+            picker:SetPoint(anchor, parent, point, x, y)
+            return true
         end
+        return place("TOPLEFT", panel, "TOPRIGHT", 6, 0, screenW - right - 12, top - 8)
+            or place("TOPLEFT", MailFrame, "BOTTOMLEFT", 0, -6, screenW - left - 8, bottom - 12)
+            or place("BOTTOMLEFT", MailFrame, "TOPLEFT", 0, 6, screenW - left - 8, screenH - mailTop - 12)
     end
 end
 
@@ -234,7 +251,10 @@ function ns.createBook(panel)
         if call(IsInGuild) and C_GuildInfo then call(C_GuildInfo.GuildRoster) end
         if C_FriendList then call(C_FriendList.ShowFriends) end
         collect()
-        picker.position()
+        if not picker.position() then
+            ns.Report("Not enough room beside the mailbox for the address book. Try a smaller UI scale.")
+            return
+        end
         picker:Show()
         refresh()
     end)

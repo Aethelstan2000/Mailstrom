@@ -73,7 +73,9 @@ function ns.NewAttachments(api)
             end
         end
         local result = current[tx.target]
-        if not result then return "waiting" end
+        if not result or type(result.id) ~= "number" or type(result.count) ~= "number" then
+            return "waiting"
+        end
         if result.id ~= tx.item.id or result.count ~= tx.item.count
             or (result.link and result.link ~= tx.item.link) then
             return "changed"
