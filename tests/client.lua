@@ -368,7 +368,77 @@ prepareBatch()
 click("Cloth")
 SendMailFrame:Hide(); timers[#timers](); SendMailFrame:Show(); tickMail()
 eq(#nativeCalls,3); eq(SendMailSubjectEditBox:GetText(),"")
+-- The Alts picker can ask Blizzard independently of the character cache.
+-- No To write until a deliberate row click; no SavedVariables mutation.
+Enum = {AutoCompleteEntryFlag={AccountCharacter=128},
+    AutoCompletePriority={AccountCharacter=5, AccountCharacterSameRealm=6}}
+local lookups, blankWorks = 0, true
+local function lookup(text, max, cursorAt, full, include, exclude)
+    lookups = lookups + 1
+    eq(max,25); eq(full,true); eq(include,128); eq(exclude,0)
+    local _, length = text:gsub("[^\128-\191]", "")
+    eq(cursorAt,length)
+    if text=="" then
+        if blankWorks then
+            return {{name="Spangle Fangle",priority=6}, {name="Bweep Cat",priority=6},
+                {name="Guild Impostor",priority=3}, {name=" Spangle Fangle ",priority=6},
+                {name="Bad |Hname",priority=6}, {name={},priority=6}}
+        end
+        return {}
+    elseif text=="Spangle F" then
+        return {{name="Spangle Fangle",priority=6}, {name="Spangle Fangle-Other",priority=5}}
+    elseif text=="Él" then
+        return {{name="Élf Moon-Distant Realm",priority=5}}
+    end
+    return {}
+end
+C_AutoComplete = {GetAutoCompleteResults=lookup}
+SendMailNameEditBox:SetText("Original")
+click("Address book")
+eq(lookups,0)
+click("Alts")
+eq(lookups,1);eq(SendMailNameEditBox:GetText(),"Original")
+assert(find("Spangle Fangle  (Alts; realm unknown; Blizzard)"))
+eq(find("Bweep Cat  (Alts; realm unknown; Blizzard)"),nil)
+eq(find("Guild Impostor  (Alts; realm unknown; Blizzard)"),nil)
+click("Spangle Fangle  (Alts; realm unknown; Blizzard)")
+eq(SendMailNameEditBox:GetText(),"Spangle Fangle")
+eq(next(MailstromDB.alts,"qualified:bweep cat-home"),nil)
+local search
+for _, frame in ipairs(frames) do
+    if frame.kind=="EditBox" and frame.width==238 and frame:IsVisible() then search=frame end
+end
+assert(search)
+search:SetText("Spangle F")
+eq(lookups,2);eq(SendMailNameEditBox:GetText(),"Spangle Fangle")
+click("Spangle Fangle  (Alts; realm unknown; Blizzard)") -- ambiguous bare result
+eq(SendMailNameEditBox:GetText(),"Spangle Fangle")
+assert(messages[#messages]:find("More than one contact",1,true))
+click("Spangle Fangle-Other  (Alts; Blizzard)")
+eq(SendMailNameEditBox:GetText(),"Spangle Fangle-Other")
+search:SetText("Él")
+click("Élf Moon-Distant Realm  (Alts; Blizzard)")
+eq(SendMailNameEditBox:GetText(),"Élf Moon-Distant Realm")
+local beforeRoster = lookups
+events:fire("OnEvent","GUILD_ROSTER_UPDATE")
+eq(lookups,beforeRoster) -- roster refresh doesn't repeat the current query
+blankWorks=false
+search:SetText("")
+eq(find("Spangle Fangle  (Alts; realm unknown; Blizzard)"),nil)
+search:SetText("Spangle F")
+assert(find("Spangle Fangle-Other  (Alts; Blizzard)"))
+C_AutoComplete.GetAutoCompleteResults=function(query,max)
+    if max>6 then error("Result cap") end
+    return {{name="Fallback Alt-Outside",priority=5}}
+end
+search:SetText("Fallback")
+click("Fallback Alt-Outside  (Alts; Blizzard)")
+eq(SendMailNameEditBox:GetText(),"Fallback Alt-Outside")
+C_AutoComplete.GetAutoCompleteResults=function() error("API unavailable") end
+search:SetText("Missing")
+eq(find("Fallback Alt-Outside  (Alts; Blizzard)"),nil)
+eq(SendMailNameEditBox:GetText(),"Fallback Alt-Outside")
 MailFrame:Hide();eq(find("Cloth"),nil)
 assert(MailstromDB.alts["qualified:bweep cat-home"])
 assert(drops>=4)
-print("Integrated client double passed: TOC, native batches, cursor fallback, fields and live contacts")
+print("Integrated client double passed: TOC, native batches, cursor fallback, fields, live contacts and Blizzard alt lookup")

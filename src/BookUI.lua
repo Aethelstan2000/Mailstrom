@@ -7,6 +7,47 @@ local function call(fn, ...)
     if ok then return ns.Readable(a), ns.Readable(b) end
 end
 
+local ALT_LIMIT = 24
+
+local function lookupAlts(query)
+    local fetch = C_AutoComplete and C_AutoComplete.GetAutoCompleteResults
+    local flags, priorities = Enum and Enum.AutoCompleteEntryFlag, Enum and Enum.AutoCompletePriority
+    local account = flags and flags.AccountCharacter
+    local alt, same = priorities and priorities.AccountCharacter, priorities and priorities.AccountCharacterSameRealm
+    if type(fetch) ~= "function" or type(account) ~= "number"
+        or type(alt) ~= "number" or type(same) ~= "number" then
+        return nil, "unavailable"
+    end
+    -- Blizzard passes a UTF-8 character offset, not the byte length.
+    local _, cursor = query:gsub("[^\128-\191]", "")
+    local cap = ALT_LIMIT
+    local matches = call(fetch, query, cap + 1, cursor, true, account, 0)
+    if type(matches) ~= "table" then
+        -- Stock autocomplete asks for six entries. Retry at its size if a
+        -- build rejects the larger request; neither call changes the draft.
+        cap = 5
+        matches = call(fetch, query, cap + 1, cursor, true, account, 0)
+    end
+    if type(matches) ~= "table" then return nil, "unavailable" end
+    local suggestions = {}
+    for i = 1, cap do
+        local item = ns.Readable(rawget(matches, i))
+        if type(item) == "table" then
+            local priority = ns.Readable(rawget(item, "priority"))
+            if priority == alt or priority == same then
+                local name = ns.Readable(rawget(item, "name"))
+                local entry = ns.Address(name)
+                -- Keep Blizzard's address exactly; don't clean up a malformed
+                -- string or treat a display name as an alternate address.
+                if entry and entry.address == name then
+                    suggestions[#suggestions + 1] = { entry = entry, sameRealm = priority == same }
+                end
+            end
+        end
+    end
+    return suggestions, ns.Readable(rawget(matches, cap + 1)) ~= nil and "limited" or nil
+end
+
 local function init()
     if book then return end
     if type(MailstromDB) ~= "table" then MailstromDB = {} end
@@ -95,6 +136,7 @@ local function build(panel)
     button(picker, "Close", 64, 21, 285, -8, ns.hideBook)
 
     local selectedGroup, editKey, removeKey, editLegacy
+    local altQuery, liveAlts, altStatus
     local page, pageSize = 1, 7
     local search, manual = edit(picker, 238, 92, -65, 96), edit(picker, 205, 14, -317, 96)
     local searchLabel = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -111,6 +153,7 @@ local function build(panel)
         local group = tab ~= "All" and tab or nil
         tabs[i] = button(picker, tab, 66, 23, 13 + (i - 1) * 68, -34, function()
             selectedGroup, page, removeKey = group, 1, nil
+            if group == "Alts" then altQuery = nil end
             refresh()
         end)
     end
@@ -196,7 +239,17 @@ local function build(panel)
     button(picker, "New saved address", 124, 20, 13, -343, function() clearEdit(); refresh(); manual:SetFocus() end)
 
     refresh = function()
-        local entries = book:rows(guild, friends, selectedGroup, search:GetText())
+        local term = search:GetText()
+        local suggestions, lookupState
+        if selectedGroup == "Alts" then
+            local query = term:match("^%s*(.-)%s*$")
+            if altQuery ~= query then
+                altQuery = query
+                liveAlts, altStatus = lookupAlts(query)
+            end
+            suggestions, lookupState = liveAlts, altStatus
+        end
+        local entries = book:rows(guild, friends, selectedGroup, term, suggestions)
         local pages = math.max(1, math.ceil(#entries / pageSize))
         page = math.max(1, math.min(pages, page))
         for i, tab in ipairs(tabs) do
@@ -209,6 +262,7 @@ local function build(panel)
                 local realmLabels = { unknown = "; realm unknown", inferred = "; realm inferred",
                     verified = "; realm observed" }
                 local marker = entry.legacy and "; confirm realm" or (realmLabels[entry.realmOrigin] or "")
+                if entry.native then marker = marker .. "; Blizzard" end
                 row:SetText((entry.previousAddress or entry.address) .. "  (" .. entry.tags .. marker .. ")")
                 row:Show()
             else
@@ -222,6 +276,12 @@ local function build(panel)
             status:SetText("Guild roster unavailable or not loaded.")
         elseif selectedGroup == "Friends" and not friends then
             status:SetText("Friends list unavailable or not loaded.")
+        elseif selectedGroup == "Alts" and lookupState == "limited" then
+            status:SetText("Blizzard results limited. Refine your search.")
+        elseif selectedGroup == "Alts" and (altQuery or "") == "" then
+            status:SetText("Type an alt's name to find more.")
+        elseif selectedGroup == "Alts" and lookupState == "unavailable" then
+            status:SetText("Blizzard lookup unavailable; showing remembered alts.")
         elseif #entries == 0 then
             status:SetText("No matching addresses.")
         else
@@ -234,7 +294,10 @@ local function build(panel)
         remove:SetEnabled(editKey ~= nil)
     end
     search:SetScript("OnTextChanged", function() page = 1; refresh() end)
-    picker:HookScript("OnHide", function() search:ClearFocus(); manual:ClearFocus(); clearEdit() end)
+    picker:HookScript("OnHide", function()
+        altQuery, liveAlts, altStatus = nil, nil, nil
+        search:ClearFocus(); manual:ClearFocus(); clearEdit()
+    end)
     picker:Hide()
 
     picker.position = function()

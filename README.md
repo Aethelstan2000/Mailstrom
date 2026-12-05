@@ -1,4 +1,4 @@
-# Mailstrom 0.2.3
+# Mailstrom 0.2.4
 
 Mailstrom helps attach crafting materials in World of Warcraft: Forever. It
 never sends mail. You review the draft and click Blizzard's **Send** button.
@@ -28,8 +28,11 @@ the WoW Forever client still needs to be tested.
    a name (or `Name-Realm`) and click **Add**. Select a Saved row to rename it
    or use **Remove** then **Confirm**. Use **New saved address** to start afresh.
 
-Alts are remembered after you log into each character, and Saved entries stay
-on this WoW installation's account-wide SavedVariables. Names without a realm
+The **Alts** tab also asks Blizzard for account characters, including alts you
+haven't logged into. If an alt doesn't appear when you open the tab, type the
+start of its name in **Find address**. Blizzard suggestions are marked and
+are not saved; results can be limited. Logged-in alts and Saved entries
+remain in this WoW installation's account-wide SavedVariables. Names without a realm
 stay unqualified even when the client separately reports an alt's realm.
 Only identical, explicitly qualified address text is grouped. If multiple
 entries share a name, an unqualified entry will not fill **To**. Older v0.2.0 Saved

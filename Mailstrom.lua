@@ -1,4 +1,4 @@
--- Mailstrom 0.2.3 • Aethelstan Eluneweald of The Iceni
+-- Mailstrom 0.2.4 • Aethelstan Eluneweald of The Iceni
 local addon, ns = ...
 local panel
 

@@ -1,4 +1,4 @@
-# Mailstrom 0.2.3 verification
+# Mailstrom 0.2.4 verification
 
 ## Offline checks executed
 
@@ -8,7 +8,7 @@ On Linux, using stock **Lua/luac 5.1.5** built from lua.org and Python 3:
     git diff --check main...HEAD
 
 Results: Lua syntax passed; generated catalogue matched **285** distinct
-reviewed IDs; **21** unit cases passed; **one integrated client-double suite**
+reviewed IDs; **23** unit cases passed; **one integrated client-double suite**
 passed. It covers TOC loading, visibility, native subject handling, partial
 success, changed source and unexpected held items, refusal and lock handling
 without automatic recovery, safe recipient selection and live roster refresh.
@@ -16,13 +16,16 @@ Native batch cases cover delayed writes, a busy flag raised by the first
 request, bag order, slot budget, changed/foreign attachments, partial results
 with identical stacks, synchronous failure, competing UI, user's subject
 edits and closing while pending. No observer moves items.
+The Alts picker mock tests populated and empty blank lookups, multiword and UTF-8 prefixes, ambiguous bare names, preserved realm text, rejected API calls, and no persistence of suggestions.
 The cursor fallback also covers a missing, busy, throwing or unreadable pending API;
 a missing native lock; and restoring To after the mock rewrites or rejects it.
 The separate `python3 tools/audit_materials.py /path/to/exports` check passed
 for all 293 classification rows against Forever 1.60.1.71139. The tests do not connect to WoW or send mail.
 No attempt was made to infer physical client results from the mock.
 
-## Required Forever client checklist (not run)
+## Required Forever client checklist
+
+The owner reported that 0.2.3 attached multiple stacks and that native To autocomplete found a newly created alt before first login. The 0.2.4 add-on lookup still requires an in-client check.
 
 Record client version, build, and TOC from `/dump GetBuildInfo()`, locale,
 and the tested item IDs, stack sizes, class/subclass and observations. Turn on
@@ -39,6 +42,7 @@ return 14. Item source evidence is in [materials.csv](materials.csv).
 | AT-10–13 | Full basket, item already on cursor, locked/soulbound/refundable stack, and no matching items. Confirm no unintended move. Test refusal with expendable materials and an invalid/unavailable context: no false success; test normal and locked source, a held item and a partial batch; verify no cursor clear, automatic return or follow-on attachment. Put down any held item manually. |
 | AT-15–19 | Note To, subject, body and money/COD before an attach. Blank or whitespace-only subject with verified cloth should become `Cloth materials`, including Blizzard's native auto-subject case. A typed subject survives, a later category does not replace the generated subject, and no match leaves blank alone. While a move is pending, edit subject or close the draft; no late overwrite or movement. |
 | AT-20–22, AT-24–27 | Log into two chars (including another realm/ruleset where possible). Check current char is excluded from Alts. Verify genuine two-word names and exact To text for qualified addresses. Test same name on two realms, multiple bare copies and a known plus bare copy; show a safe refusal when the user clicks an ambiguous bare entry, even with filters. Test retained source tags, sorted/searchable rows and offline contacts. Check unavailable/empty roster, refresh and selecting with an existing draft. Compare the exact outgoing text from each row (bare, qualified, case/spacing variants) as well as Blizzard autocomplete and server routing. Blizzard's cross-ruleset eligibility still applies. |
+| Issue #11 | Open Address book → Alts with a blank filter. Note whether the new alt appears without first entering the world on that character. If not, type its prefix. Verify the exact multiword name or qualified address reaches To only after selection and does not persist as a new logged-in alt. Try an ambiguous name and check the addon refuses an unsafe bare selection. No need to send. |
 | AT-23 | Add a Saved contact, reject a duplicate, rename it, reload, verify persistence and remove with confirmation. Verify that older saved entries are visible, cannot fill To, and work only after reconfirmation. Verify the Friends and Guild lists were not changed. |
 
 ### Representative materials

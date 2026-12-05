@@ -82,6 +82,37 @@ string entries have unknown provenance: the picker shows them for reference
 without writing To. Confirm older manual entries via Saved, or log into an
 older alt again to record a fresh entry.
 
+## 0.2.4: Blizzard account-alts lookup ([#11](https://github.com/Aethelstan2000/Mailstrom/issues/11))
+
+The owner confirmed that the native To field suggested a newly created
+two-word alt before its first login. The
+[Forever mail edit box](https://github.com/reckhou/WoWBlzCode/blob/c384ab0c656353c42008f9189aafe9dfe1fcfd44/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_MailFrame/MailFrame.xml#L629-L632)
+uses `C_AutoComplete.GetAutoCompleteResults`. Its
+[Forever enums](https://github.com/reckhou/WoWBlzCode/blob/c384ab0c656353c42008f9189aafe9dfe1fcfd44/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/AutoCompleteSharedDocumentation.lua)
+include an account-character flag and two account-character priorities.
+Mailstrom uses both the flag and the returned priority, rejecting other
+results rather than guessing their provenance.
+
+Opening **Alts** tries a bounded blank lookup once. The stock popup does
+not perform a blank query, so this is a best-effort probe, not a guarantee
+of complete roster enumeration. Entering a name prefix uses the same
+lookup with the UTF-8 character offset. The app displays at most 24
+suggestions per query; if that request size is rejected it retries at
+the native popup's request size of six and displays up to five. The
+current term is cached for rendering; suggestions are never persisted
+and are not looked up while using the other tabs.
+
+Suggestions do not overwrite remembered addresses. A single identical
+bare suggestion is redundant only when Blizzard marks it same-realm and
+the remembered character's observed realm matches the player's observed
+realm. Otherwise duplicate bare contacts stay separate and ambiguous,
+including collisions with Guild, Friends and Saved. A qualified
+suggestion keeps its exact suffix and a bare one gains none. Selecting
+a row uses the existing exact readback of To and never sends mail.
+Absent, unreadable or rejected lookups leave the existing book usable.
+Only the Blizzard UI observation has been verified in-game, not the
+addon's lookup, blank enumeration or account eligibility across realms.
+
 ## Follow-up: batching and cursor compromise
 
 For the final review, the [Blizzard Forever 1.60.1.71139 export](https://github.com/reckhou/WoWBlzCode/tree/c384ab0c656353c42008f9189aafe9dfe1fcfd44/Forever)

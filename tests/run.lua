@@ -409,4 +409,43 @@ test("manual entries add, rename and remove without modifying live contacts", fu
     eq(reloaded:rows(guild,nil,"Guild")[1].address,"B Name-Elsewhere")
 end)
 
+local function suggested(address, sameRealm)
+    return {entry=assert(ns.Address(address)),sameRealm=sameRealm}
+end
+
+test("Blizzard suggestions preserve exact address and do not persist", function()
+    local storage={alts={},saved={}}
+    local b=ns.NewBook(storage)
+    b:remember("Current Alt","Home","Player-1")
+    local list={suggested("Spangle Fangle",true), suggested("Far Alt-Other Realm",false),
+        suggested("Current Alt",true)}
+    local rows=b:rows({"Far Alt-Other Realm"},nil,"Alts","",list)
+    eq(#rows,2)
+    eq(rows[1].address,"Far Alt-Other Realm"); eq(rows[1].tags,"Alts, Guild")
+    eq(rows[1].realmOrigin,"explicit")
+    eq(rows[2].address,"Spangle Fangle"); eq(rows[2].realm,nil)
+    eq(rows[2].native,true); eq(rows[2].blocked,nil)
+    eq(#b:rows(nil,nil,"Alts"),0)
+    eq(next(storage.alts),"player:Player-1")
+    eq(next(storage.alts,"player:Player-1"),nil)
+end)
+
+test("Blizzard bare matches need corroboration and never inherit a suffix", function()
+    local b=ns.NewBook({alts={},saved={}})
+    b:remember("Local Alt","Home","Player-1")
+    b:remember("Current Alt","Home","Player-2")
+    local localAlt=suggested("Local Alt",true)
+    local rows=b:rows(nil,nil,"Alts","",{localAlt})
+    eq(#rows,1);eq(rows[1].address,"Local Alt");eq(rows[1].blocked,nil)
+    rows=b:rows(nil,nil,"Alts","",{localAlt,localAlt})
+    eq(#rows,3)
+    for _, row in ipairs(rows) do eq(row.address,"Local Alt");assert(row.blocked) end
+    rows=b:rows(nil,nil,"Alts","",{suggested("Local Alt",false)})
+    eq(#rows,2);assert(rows[1].blocked and rows[2].blocked)
+    rows=b:rows({"Another Alt-Other"},nil,"Alts","Another",{suggested("Another Alt",true)})
+    eq(#rows,1);eq(rows[1].address,"Another Alt");assert(rows[1].blocked)
+    rows=b:rows(nil,nil,"Alts","",{suggested("Local Alt-Other",false),localAlt})
+    eq(#rows,2);assert(rows[1].blocked);eq(rows[2].blocked,nil)
+end)
+
 print(("%d test cases passed"):format(ran))

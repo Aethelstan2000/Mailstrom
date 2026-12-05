@@ -78,9 +78,9 @@ function ns.NewBook(storage)
         return false
     end
 
-    function self:rows(guild, friends, group, search)
+    function self:rows(guild, friends, group, search, liveAlts)
         local byKey, all, result, nameCounts = {}, {}, {}, {}
-        local function add(entry, source, recordKey, legacy)
+        local function add(entry, source, recordKey, legacy, native)
             if not entry then return end
             if source == "Alts" and self.own and
                 (self.ownRecord == recordKey or (entry.key and self.own.key == entry.key)) then
@@ -100,6 +100,7 @@ function ns.NewBook(storage)
                 all[#all + 1] = row
                 nameCounts[row.nameKey] = (nameCounts[row.nameKey] or 0) + 1
             end
+            if native then row.native = true end
             if legacy then row.legacy, row.previousAddress = true, legacy end
             if source == "Saved" then
                 row.savedKey, row.savedText = recordKey, entry.address
@@ -110,6 +111,7 @@ function ns.NewBook(storage)
             row.sources[source], row.origins[source] = true, entry.realmOrigin
         end
 
+        local knownLocal = {}
         for key, value in pairs(self.storage.alts) do
             if type(value) == "table" then
                 local entry = ns.Address(value.address, value.realm, "verified")
@@ -117,6 +119,10 @@ function ns.NewBook(storage)
                 -- Keep the observed name; don't re-create that suffix.
                 if not entry and not value.address then entry = ns.Address(value.name, value.realm) end
                 add(entry, "Alts", key)
+                if value.address and entry and not entry.qualified and entry.realmOrigin == "verified"
+                    and self.own and self.own.realm and fold(entry.realm) == fold(self.own.realm) then
+                    knownLocal[entry.address] = (knownLocal[entry.address] or 0) + 1
+                end
             else
                 -- The previous fallback realm API could have returned a layer
                 -- label. Keep the old value for reference, never use it as To.
@@ -124,6 +130,25 @@ function ns.NewBook(storage)
                 if old and not (self.own and self.own.nameKey == old.nameKey) then
                     add(ns.Address(old.name), "Alts", key, old.address)
                 end
+            end
+        end
+        local liveBare = {}
+        for _, item in ipairs(liveAlts or {}) do
+            if not item.entry.qualified then
+                local address = item.entry.address
+                liveBare[address] = (liveBare[address] or 0) + 1
+            end
+        end
+        for i, item in ipairs(liveAlts or {}) do
+            local entry = item.entry
+            local ownLocal = item.sameRealm and self.own and self.own.nameKey == entry.nameKey
+                and (not entry.qualified or (self.own.key and entry.key == self.own.key))
+            -- Suppress a redundant suggestion only with exact text and two
+            -- corroborating same-realm observations. Never synthesize a suffix.
+            local alreadyKnown = item.sameRealm and not entry.qualified
+                and knownLocal[entry.address] == 1 and liveBare[entry.address] == 1
+            if not ownLocal and not alreadyKnown then
+                add(entry, "Alts", "blizzard:" .. i, nil, true)
             end
         end
         for i, value in ipairs(guild or {}) do add(ns.Address(value), "Guild", i) end
