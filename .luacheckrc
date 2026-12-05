@@ -2,22 +2,34 @@ std = "lua51"
 max_line_length = 120
 exclude_files = { ".kilo" }
 
--- Test code runs outside WoW and stubs globals; allow it to assign them.
-files["tests/"] = {
-    ignore = { "11", "212", "631" },
-    globals = { "_G", "CreateFrame", "MailFrame", "SendMailFrame", "DEFAULT_CHAT_FRAME", "C_Container",
-        "C_Item", "C_Timer", "GetSendMailItem", "GetCursorInfo", "InCombatLockdown",
-        "ATTACHMENTS_MAX_SEND", "Enum", "SlashCmdList", "SendMailSubjectEditBox" },
-}
-
+-- WoW globals the addon reads or writes. Keep this list aligned with the APIs in docs/API_NOTES.md.
 globals = {
-    -- Blizzard/WoW globals read or written by the addon.
-    "CreateFrame", "MailFrame", "SendMailFrame", "DEFAULT_CHAT_FRAME",
-    "C_Container", "C_Item", "C_Timer", "GetSendMailItem", "GetCursorInfo",
-    "InCombatLockdown", "ATTACHMENTS_MAX_SEND", "Enum", "SlashCmdList",
-    "SLASH_MAILSTROM1", "SendMailSubjectEditBox",
+    "MailstromDB",      -- SavedVariables
+    "SLASH_MAILSTROM1", -- slash command registration
+    "SlashCmdList",     -- slash command table
 }
 
 read_globals = {
-    "UIParent",
+    -- Frames and client functions
+    "CreateFrame", "MailFrame", "SendMailFrame", "SendMailNameEditBox", "SendMailSubjectEditBox",
+    "DEFAULT_CHAT_FRAME", "UIParent",
+    -- Containers and items
+    "C_Container", "C_Item", "C_Timer", "C_GuildInfo", "C_FriendList", "Enum",
+    -- Mail and cursor
+    "GetSendMailItem", "GetCursorInfo", "InCombatLockdown", "ATTACHMENTS_MAX_SEND",
+    -- Guild, friends and identity
+    "IsInGuild", "GetNumGuildMembers", "GetGuildRosterInfo", "GuildRoster",
+    "GetNumFriends", "GetFriendInfo", "ShowFriends",
+    "UnitName", "UnitClass", "GetNormalizedRealmName", "GetRealmName", "GetTime", "time",
+}
+
+files["tests/"] = {
+    -- Test code stubs WoW globals and therefore assigns to them.
+    globals = {
+        "_G",
+        "SendMailSubjectEditBox", "ATTACHMENTS_MAX_SEND", "InCombatLockdown", "GetCursorInfo",
+        "GetSendMailItem", "C_Timer", "C_Item", "C_Container", "CreateFrame", "MailFrame",
+        "SendMailFrame", "DEFAULT_CHAT_FRAME", "Enum", "SlashCmdList",
+    },
+    ignore = { "11", "212", "631" },
 }

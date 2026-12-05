@@ -10,6 +10,7 @@ function ns.UpdatePanel()
         panel:Show()
     else
         panel:Hide()
+        ns.HideRecipients()
     end
 end
 
@@ -19,7 +20,7 @@ function ns.CreatePanel()
     if not MailFrame or not SendMailFrame then return false end
 
     panel = CreateFrame("Frame", "MailstromPanel", MailFrame, "BackdropTemplate")
-    panel:SetSize(120, 267)
+    panel:SetSize(120, 296)
     panel:SetPoint("TOPLEFT", MailFrame, "TOPRIGHT", 6, -35)
     -- Match the mailbox strata so the panel does not cover other essential UI.
     panel:SetFrameStrata(MailFrame:GetFrameStrata())
@@ -44,6 +45,16 @@ function ns.CreatePanel()
             ns.AttachCategory(category.key)
         end)
     end
+
+    -- Address book sits below the material buttons so they keep their positions.
+    local recipients = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    recipients:SetSize(102, 22)
+    recipients:SetPoint("TOP", panel, "TOP", 0, -262)
+    recipients:SetText("Recipients")
+    recipients:SetScript("OnClick", function()
+        ns.ToggleRecipients(panel)
+    end)
+
     panel:Hide()
 
     MailFrame:HookScript("OnShow", ns.UpdatePanel)

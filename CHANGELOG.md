@@ -2,6 +2,38 @@
 
 All notable changes to Mailstrom are recorded here. Versions follow semantic versioning.
 
+## 0.3.0 — Recipient address book (unreleased, not verified in-client)
+
+### Added
+- **Recipients** button under the eight material buttons. It opens a popup with a search box and four
+  sections: Alts, Guild, Friends and Saved. Clicking a name fills the Send Mail To field only. Nothing is
+  sent, and the subject, body, money and COD fields are untouched.
+- Alts: each character logged into on this account is remembered (name and realm) at login and stored
+  account-wide in `MailstromDB`. The current character is left out of Alts.
+- Guild: members from the guild roster, including offline members. A roster refresh is requested when the
+  popup opens (at most once every 15 s) and on `GUILD_ROSTER_UPDATE`. Empty or unavailable rosters show a
+  status message.
+- Friends: friends from the friends list, including offline friends, refreshed on `FRIENDLIST_UPDATE`.
+- Saved: add, rename (Edit, then Save) and delete your own recipients. Stored account-wide.
+- Duplicate handling: entries are identified by their exact address (name plus realm). Sources that
+  give the identical address are shown once, under their first section, with all of their labels.
+  A realm-less name is never substituted for a realm-qualified one, and a missing realm is shown as
+  "(realm not given)" rather than filled in (issue #6).
+- Alphabetical sorting within each section and a case-insensitive search by name or realm.
+- Automated tests for address merging, realm handling, sorting, search, Saved persistence and empty sources
+  (`tests/test_address_book.lua`).
+
+### Changed
+- The panel is taller (296 px) to hold the Recipients button. The eight material buttons are unchanged.
+- The SavedVariables directive `MailstromDB` is declared in the TOC.
+
+### Known limitations
+- Alts are known only for characters that have been logged into on this account.
+- Guild and friends names are used as the client provides them. Friends without a realm cannot be addressed
+  across realms.
+- Roster and friends APIs on Forever are not confirmed in-client. Failure produces a message, not an error.
+
+
 ## 0.2.0 — Subject autofill (unreleased, not verified in-client)
 
 ### Added

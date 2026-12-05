@@ -1,14 +1,18 @@
 ## Interface: 16001
 ## Title: Mailstrom
-## Notes: Quick attachment of trade skill materials to outgoing mail.
+## Notes: Quick attachment of trade skill materials to outgoing mail, with a recipient address book.
 ## Author: Aethelstan Eluneweald of The Iceni
-## Version: 0.2.0
+## Version: 0.3.0
+## SavedVariables: MailstromDB
 
 Core.lua
 Classification.lua
 Selection.lua
 Attach.lua
 Subject.lua
+AddressBook.lua
+AddressBookSources.lua
+AddressBookUI.lua
 Commands.lua
 Panel.lua
 Mailstrom.lua

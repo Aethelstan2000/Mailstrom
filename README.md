@@ -17,6 +17,9 @@ or `/reload`.
 3. Mailstrom attaches matching whole stacks from your backpack, bags and reagent bag, up to the free
    attachment slots. Existing attachments are kept.
 
+Recipients: click **Recipients** under the material buttons. Click a name to fill the To field.
+Nothing is sent. Use the Saved list to store your own recipients.
+
 Commands:
 - `/mailstrom audit`: lists trade goods in your bags and the category each one would use. Read-only.
 - `/mailstrom help`
@@ -29,7 +32,7 @@ reagents; uncut gems (non-jewellery Jewelcrafting trade goods). Finished gear is
 
 ## Status
 
-Version 0.2.0: attachment engine, classification and subject autofill are implemented and covered by automated tests
+Version 0.3.0: attachment engine, classification, subject autofill and the recipient address book are implemented and covered by automated tests
 that run outside the game. They have **not yet been verified in the Forever client**. See
 `docs/IN_GAME_TEST_CHECKLIST.md`.
 
@@ -39,7 +42,7 @@ Run the tests from the repository root with Lua 5.1:
 
 ```
 lua5.1 tests/run.lua
-luacheck Core.lua Classification.lua Selection.lua Attach.lua Commands.lua Panel.lua Mailstrom.lua tests/
+luacheck *.lua tests/
 ```
 
 - `docs/DESIGN.md`: specification and acceptance tests
