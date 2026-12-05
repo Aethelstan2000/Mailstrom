@@ -156,9 +156,11 @@ function ns.BuildRecipients(sources, options)
     options = options or {}
     local query = Lower(Trim(options.query))
     local byKey = {}
-    local byName = {}
     local merged = {}
 
+    -- Identity is the exact address: lowercase name plus lowercase realm. A realm-less name never
+    -- absorbs a realm-qualified entry, because they may be different characters (issue #6).
+    -- Entries with identical addresses from several sources are merged.
     local function Merge(section, source, index)
         local name, realm = source.name, ns.NormalizeRealm(source.realm)
         if not name or name == "" then
@@ -170,25 +172,6 @@ function ns.BuildRecipients(sources, options)
 
         local key = ns.CharacterKey(name, realm)
         local entry = byKey[key]
-
-        -- Same character without a realm from one source and with a realm from another:
-        -- keep one entry and prefer the address that includes the realm.
-        if not entry then
-            local candidates = byName[Lower(name)] or {}
-            for _, candidate in ipairs(candidates) do
-                if (not realm and candidate.realm) or (realm and not candidate.realm) then
-                    entry = candidate
-                    break
-                end
-            end
-            if entry and realm and not entry.realm then
-                byKey[ns.CharacterKey(entry.name, nil)] = nil
-                entry.realm = realm
-                entry.address = ns.Address(entry.name, realm)
-                byKey[ns.CharacterKey(entry.name, realm)] = entry
-            end
-        end
-
         if not entry then
             entry = {
                 name = name,
@@ -201,8 +184,6 @@ function ns.BuildRecipients(sources, options)
             }
             merged[#merged + 1] = entry
             byKey[key] = entry
-            byName[Lower(name)] = byName[Lower(name)] or {}
-            table.insert(byName[Lower(name)], entry)
         end
 
         if section == "saved" and index then

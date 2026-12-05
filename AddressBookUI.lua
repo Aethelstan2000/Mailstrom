@@ -118,7 +118,9 @@ function ns.RefreshRecipients()
             local row = NextRow()
             if row then
                 local status = entry.online == false and " (offline)" or ""
-                ShowRow(row, "   " .. entry.name .. (entry.realm and (" - " .. entry.realm) or "") .. status, entry)
+                -- A missing realm is shown as unknown, never filled in (issue #6).
+                local realmText = entry.realm and (" - " .. entry.realm) or " (realm not given)"
+                ShowRow(row, "   " .. entry.name .. realmText .. status, entry)
             end
         end
     end

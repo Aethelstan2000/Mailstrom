@@ -101,28 +101,58 @@ return function(H)
         H.eq(Names(Find(sections, "guild")), "Me", "current character still shown in Guild")
     end)
 
-    H.add("the same character in several sources is shown once with all labels", function()
+    H.add("identical addresses from several sources are shown once with all labels (issue #6)", function()
         local sections = ns.BuildRecipients({
             alts = { { name = "Thrall", realm = "Silvermoon" } },
             guild = { { name = "Thrall", realm = "Silvermoon", online = true } },
-            friends = { { name = "Thrall", online = false } },
+            friends = { { name = "Thrall", realm = "Silvermoon", online = false } },
         })
         local alts = Find(sections, "alts")
-        H.eq(#alts.entries, 1, "one entry")
+        H.eq(#alts.entries, 1, "one entry for one address")
         H.eq(alts.entries[1].address, "Thrall-Silvermoon")
         H.eq(alts.entries[1].labels, "Alts, Guild, Friends")
         H.eq(#Find(sections, "guild").entries, 0, "not repeated under Guild")
         H.eq(#Find(sections, "friends").entries, 0, "not repeated under Friends")
     end)
 
-    H.add("a realm-less friend upgrades to the alt address and never invents a realm", function()
+    H.add("a realm-less name is never substituted for a realm-qualified alt (issue #6)", function()
         local sections = ns.BuildRecipients({
             alts = { { name = "Jaina", realm = "Dalaran" } },
             friends = { { name = "Jaina" } },
-            guild = { { name = "Uther" } },
         })
-        H.eq(Find(sections, "alts").entries[1].address, "Jaina-Dalaran", "realm from the alt is used")
-        H.eq(Find(sections, "guild").entries[1].address, "Uther", "unknown realm stays unknown")
+        local alt = Find(sections, "alts").entries[1]
+        local friend = Find(sections, "friends").entries[1]
+        H.eq(alt.address, "Jaina-Dalaran", "alt keeps its exact address")
+        H.eq(friend.address, "Jaina", "friend stays addressable by the name given")
+        H.eq(friend.realm, nil, "no realm is invented for the friend")
+    end)
+
+    H.add("realm-less and realm-qualified same-name contacts stay distinct (issue #6)", function()
+        local sections = ns.BuildRecipients({
+            alts = { { name = "Thrall", realm = "Silvermoon" } },
+            guild = { { name = "Thrall" } },
+        })
+        H.eq(#Find(sections, "alts").entries, 1)
+        H.eq(#Find(sections, "guild").entries, 1, "guild contact kept separate")
+        H.eq(Find(sections, "guild").entries[1].address, "Thrall", "no fabricated realm")
+    end)
+
+    H.add("identical realm-less addresses from two sources still merge (issue #6)", function()
+        local sections = ns.BuildRecipients({
+            guild = { { name = "Uther" } },
+            friends = { { name = "uther" } },
+        })
+        H.eq(#Find(sections, "guild").entries, 1, "same address, one entry")
+        H.eq(Find(sections, "guild").entries[1].labels, "Guild, Friends")
+    end)
+
+    H.add("every realm-qualified contact keeps its exact address (issue #6)", function()
+        local sections = ns.BuildRecipients({
+            alts = { { name = "Arthas", realm = "Silvermoon" } },
+            guild = { { name = "Arthas", realm = "Stormrage" } },
+        })
+        H.eq(Find(sections, "alts").entries[1].address, "Arthas-Silvermoon")
+        H.eq(Find(sections, "guild").entries[1].address, "Arthas-Stormrage")
     end)
 
     H.add("same name on two realms stays as two entries", function()
