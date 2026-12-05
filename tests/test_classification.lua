@@ -53,6 +53,32 @@ return function(H)
         H.eq(ns.Classify({ classID = 4, subClassID = 5, name = "Linen Cloth" }), nil)
     end)
 
+    H.add("uncut gems are recognised without the Rough prefix (issue #5)", function()
+        H.eq(ns.Classify({ classID = 7, subClassID = 4, name = "Malachite" }), "gems")
+        H.eq(ns.Classify({ classID = 7, subClassID = 4, name = "Rough Bloodstone" }), "gems")
+    end)
+
+    H.add("jewelcrafting reagents that are not gems are excluded (issue #5)", function()
+        H.eq(ns.Classify({ classID = 7, subClassID = 4, name = "Delicate Copper Wire" }), nil)
+        H.eq(ns.Classify({ classID = 7, subClassID = 4, name = "Gold Setting" }), nil)
+        H.eq(ns.Classify({ classID = 7, subClassID = 4, name = "Silver Chain" }), nil)
+    end)
+
+    H.add("nameless jewelcrafting items are skipped rather than guessed (issue #5)", function()
+        H.eq(ns.Classify({ classID = 7, subClassID = 4, name = nil }), nil)
+        H.eq(ns.Classify({ classID = 7, subClassID = 4, name = "" }), nil)
+    end)
+
+    H.add("cooked-named meat never classifies as cooking (issue #4)", function()
+        H.eq(ns.Classify({ classID = 7, subClassID = 8, name = "Cooked Wolf Meat" }), nil)
+        H.eq(ns.Classify({ classID = 7, subClassID = 8, name = "Tough Wolf Meat" }), "cooking")
+    end)
+
+    H.add("raw fish classify by subclass, not by the unvalidated ID list (issue #4)", function()
+        H.eq(ns.Classify({ classID = 7, subClassID = 8, name = "Raw Brilliant Smallfish" }), "cooking")
+        H.eq(ns.Classify({ classID = 0, subClassID = 0, name = "Raw Brilliant Smallfish" }), nil)
+    end)
+
     H.add("unvalidated raw fish are reported but not classified", function()
         H.truthy(ns.PendingFish[769], "pending fish table keeps the prototype IDs for audit")
         H.eq(ns.Classify({ classID = 0, subClassID = 0, name = "Raw Fish" }), nil)

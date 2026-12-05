@@ -24,7 +24,7 @@ Ore: metal/stone trade goods whose name ends with " Ore".
 Bars: metal/stone trade goods whose name ends with " Bar" or " Ingot".
 Leather: leather-class trade goods.
 Enchanting: enchanting-class trade goods.
-Gems: jewelcrafting trade goods whose name starts with "Rough " (uncut gems).
+Gems: jewelcrafting trade goods (uncut gems). Settings, wire, chains, thread, clasps and bands are excluded.
 
 KNOWN LIMITATIONS
 * Not yet verified in the Forever client. Use /mailstrom audit and the

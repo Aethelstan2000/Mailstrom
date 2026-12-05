@@ -112,6 +112,51 @@ return function(H)
         H.eq(ns.CountAttachments(function() return nil end, 12), 0)
     end)
 
+    H.add("reconciliation confirms only stacks that actually appear (issue #7)", function()
+        local before = { { itemID = 9, count = 1 } }
+        local after = { { itemID = 9, count = 1 }, { itemID = 1, count = 3 } }
+        local attempts = { { itemID = 1, stackCount = 3 }, { itemID = 4, stackCount = 2 } }
+        local confirmed, unmatched, unexpected = ns.ReconcileAttachments(before, after, attempts)
+        H.eq(#confirmed, 1, "Linen Cloth confirmed")
+        H.eq(confirmed[1].itemID, 1)
+        H.eq(#unmatched, 1, "Silk Cloth not present")
+        H.eq(unmatched[1].itemID, 4)
+        H.eq(unexpected, 0)
+    end)
+
+    H.add("reconciliation counts unrelated new attachments as unexpected (issue #7)", function()
+        local before = {}
+        local after = { { itemID = 3, count = 5 } } -- manual drag of a herb stack
+        local attempts = { { itemID = 1, stackCount = 3 } }
+        local confirmed, unmatched, unexpected = ns.ReconcileAttachments(before, after, attempts)
+        H.eq(#confirmed, 0, "a count change alone confirms nothing")
+        H.eq(#unmatched, 1)
+        H.eq(unexpected, 1)
+    end)
+
+    H.add("reconciliation matches identical stacks one-for-one", function()
+        local after = { { itemID = 1, count = 3 }, { itemID = 1, count = 3 } }
+        local attempts = { { itemID = 1, stackCount = 3 }, { itemID = 1, stackCount = 3 }, { itemID = 1, stackCount = 3 } }
+        local confirmed, unmatched = ns.ReconcileAttachments({}, after, attempts)
+        H.eq(#confirmed, 2, "two new stacks confirm two attempts")
+        H.eq(#unmatched, 1, "the third attempt is not confirmed by a duplicate")
+    end)
+
+    H.add("reconciliation ignores pre-existing attachments", function()
+        local before = { { itemID = 1, count = 3 } }
+        local after = { { itemID = 1, count = 3 } }
+        local confirmed = ns.ReconcileAttachments(before, after, { { itemID = 1, stackCount = 3 } })
+        H.eq(#confirmed, 0, "an existing attachment is not counted as a new attempt")
+    end)
+
+    H.add("reading attachments keeps item identity and count", function()
+        local slots = { [1] = { "Linen Cloth", 1, nil, 3 }, [3] = { "Silk Cloth", 4, nil, 2 } }
+        local list = ns.ReadAttachments(function(i) return unpack(slots[i] or {}) end, 12)
+        H.eq(#list, 2)
+        H.eq(list[1].itemID, 1); H.eq(list[1].count, 3)
+        H.eq(list[2].itemID, 4); H.eq(list[2].count, 2)
+    end)
+
     H.add("a full mail leaves no free capacity", function()
         local full = ns.CountAttachments(function() return "x" end, 12)
         H.eq(12 - full, 0)
