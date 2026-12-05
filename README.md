@@ -1,4 +1,4 @@
-# Mailstrom 0.2.2
+# Mailstrom 0.2.3
 
 Mailstrom helps attach crafting materials in World of Warcraft: Forever. It
 never sends mail. You review the draft and click Blizzard's **Send** button.
@@ -19,11 +19,10 @@ the WoW Forever client still needs to be tested.
    `/dump select(4, GetBuildInfo())` and report the result.
 3. Open a mailbox, select **Send Mail**, and click Cloth, Herbs, Cooking, Ore,
    Bars, Leather, Enchanting or Gems. The addon attempts whole stacks in bag
-   order, leaving previous attachments in place. The button continues within
-   the same click only while each move is confirmed immediately. If confirmation
-   is delayed, wait for the result and click again. If the mail-busy API is
-   unavailable, the addon can attempt one stack per click when Blizzard's
-   native mail lock is readable and clear. An existing subject is preserved.
+   order, up to the number of free mail slots, using the native bag action.
+   Wait for Mailstrom to check the result before clicking again. If the native
+   batch path is unavailable, the guarded cursor path may require another
+   click. An existing subject is preserved.
 4. Open **Address book** for All, Alts, Guild, Friends and Saved. Search by
    character or realm. Click a row to fill **To** only. To add a Saved entry, type
    a name (or `Name-Realm`) and click **Add**. Select a Saved row to rename it

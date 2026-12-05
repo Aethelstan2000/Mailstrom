@@ -46,12 +46,9 @@ The API review used Blizzard's exported Forever UI at commit
 
 These are source confirmations, not proof that addons can run every action
 under a hardware click or that the server accepts a particular attachment,
-address or ruleset combination. No restriction is bypassed. A successful
-move requires a precise new slot with the expected item and quantity,
-an observable source change, and an empty cursor. If there is an outgoing
-item link, it is checked as well. Changes to other slots stop the batch.
-The timeout and event paths only check an already attempted move and may
-update a still-eligible subject; they never pick up or attach an item.
+address or ruleset combination. No restriction is bypassed. See the attachment section below for the native batch and guarded cursor
+paths. Timers and events observe already attempted moves; they never move
+an item.
 
 ## Follow-up: addressing without guessing a realm
 
@@ -97,31 +94,45 @@ was checked against the previous export.
 | [Native slot transport and mail lock](https://github.com/reckhou/WoWBlzCode/blob/c384ab0c656353c42008f9189aafe9dfe1fcfd44/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L1290) | Native code uses `HasSendMailItem(i)`, `GetSendMailItem(i)` (name, ID, texture, count, quality), a 12-slot global limit, and `ClickSendMailItemButton(index, false)` for a normal click. It uses the lock frame for `MAIL_LOCK_SEND_ITEMS` and unlock events. The native call sites do not document every return variant or prove those operations are allowed to addons on all builds. |
 | Cursor and optional mail link | The [Blizzard container UI](https://github.com/Gethe/wow-ui-source/blob/e52e9b10ac9a55e7e3a7956f407da0872bf8a922/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua) uses the global `GetCursorInfo`. Exact item ID/link results on this path still need a live check. The outgoing link getter is optional; readable slot occupancy, ID and count are mandatory. Anything other than a readable occupancy boolean is treated as unknown, not empty. |
 
-If the pending function is **absent**, a readable, hidden native lock
-allows only one guarded attempt per user click. If both the pending
-function and reliable native lock state are absent, attachment buttons
-refuse the move; the address book and manual Blizzard mailbox are not
-disabled. There is no protection workaround. Whether the normal addon
-button can perform one or several permitted pickup/drop sequences,
-and exactly when the busy flag and lock change, still requires a real
-Forever client. No real-client timing or cursor recovery has been observed.
+### 0.2.3: restore one-click native batching ([#10](https://github.com/Aethelstan2000/Mailstrom/issues/10))
 
-Within the single hardware click, continue in bag/slot order only after the
-previous draft change is confirmed via the exact new slot and count, an empty
-cursor, and a vacant original bag slot. Check the current client slot capacity,
-the command-pending flag and Blizzard's dialog again before moving a stack.
-Target confirmation preserves all earlier attachments. If the client gives a
-delayed result, a read-only movement check observes that attempt and the
-next moving action requires a new click. Tooltips and chat say so explicitly.
+The [0.1.0 baseline](https://github.com/Aethelstan2000/Mailstrom/blob/4c9bdca7c8b3a6027030f96a36f43472a4223039/Mailstrom.lua#L118-L161)
+used `C_Container.UseContainerItem(bag, slot)` on the click and observed
+the result afterwards. The owner reported multiple stacks attached on that
+path in Forever. The 0.2.2 cursor path required each move to be observable
+before starting the next, so a single deferred result ended the click.
 
-Before placing the pick, require the expected cursor ID and item link and
-either a vacant source or the same stack's locked representation. A different
-item, an unlocked stale copy, an occupied target or a changed/unknown mailbox
-state stops the batch. After refusal, **never call ClearCursor or issue another
-pickup to return an item**. The client contract does not establish that a
-locked or apparently empty slot is safe to restore into. The status asks the
-player to put down a held stack manually. A successful first move followed by
-a failed second move keeps the first one; there is no rollback claim.
+The native path uses the same bag API, but takes an initial draft snapshot,
+rechecks each eligible source's ID, link, count, lock, bind and loot status,
+and reserves at most one attempt per initially free slot. It requires an idle
+mailbox to start, checks the Send tab, native lock, cursor, combat, targeting
+and competing bag-action panels before each request, and stops on an observed
+change or synchronous failure. The mailbox busy state is checked before the
+first request; it is not used to reject subsequent requests from that same
+bounded click, since those requests can themselves mark the client busy.
+The native action may refuse individual requests. No action is retried by
+this addon, and a timer or game event never submits a request.
+
+A read-only check requires the original draft attachments to remain
+unchanged, new attachment IDs and quantities to match requested stacks
+(links are checked when readable), and the matching source slots to be
+vacant. Matches are one-to-one, including identical stacks. A timeout
+reports the verified subset; a changed draft is not reported as success.
+The count is not a server receipt, and visually identical stacks cannot
+be distinguished beyond what the client exposes. The current client still
+needs testing for live request timing, refusal and the native next-slot
+selection rule. Do not send anything in the attachment test.
+
+### Guarded cursor fallback
+
+If the native batch prerequisites are absent, the original explicit slot
+path remains. A missing pending function permits at most one guarded
+attempt with a readable, hidden native lock. If neither observation exists
+it declines; the address book and Blizzard's manual mailbox still work.
+The fallback continues only after the exact target and quantity are
+confirmed, the cursor is empty and the source is vacant. A deferred result
+does not trigger more moves. If a placement is refused with a held item,
+Mailstrom never clears or re-picks the cursor to try to recover it.
 
 ## Material catalogue and reproducible audit
 

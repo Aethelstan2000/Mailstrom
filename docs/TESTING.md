@@ -1,4 +1,4 @@
-# Mailstrom 0.2.2 verification
+# Mailstrom 0.2.3 verification
 
 ## Offline checks executed
 
@@ -12,7 +12,11 @@ reviewed IDs; **21** unit cases passed; **one integrated client-double suite**
 passed. It covers TOC loading, visibility, native subject handling, partial
 success, changed source and unexpected held items, refusal and lock handling
 without automatic recovery, safe recipient selection and live roster refresh.
-It also covers a missing, busy, throwing or unreadable pending API;
+Native batch cases cover delayed writes, a busy flag raised by the first
+request, bag order, slot budget, changed/foreign attachments, partial results
+with identical stacks, synchronous failure, competing UI, user's subject
+edits and closing while pending. No observer moves items.
+The cursor fallback also covers a missing, busy, throwing or unreadable pending API;
 a missing native lock; and restoring To after the mock rewrites or rejects it.
 The separate `python3 tools/audit_materials.py /path/to/exports` check passed
 for all 293 classification rows against Forever 1.60.1.71139. The tests do not connect to WoW or send mail.
@@ -31,7 +35,7 @@ return 14. Item source evidence is in [materials.csv](materials.csv).
 | Design tests | In-client procedure and expected result |
 | --- | --- |
 | AT-01–03 | Open Inbox: hidden. Select Send Mail: eight vertical text buttons and Address book to the right. Switch tabs, close/reopen and try your normal resolution/UI scale; neither panel should obstruct Blizzard's mail controls. |
-| AT-04–09, AT-14 | Test the material matrix below. Start with nonmatching stacks already attached and an empty gap. Check exact item, quantity, bag ordering, free slots, source movement and preservation of existing stacks. Click another category. Count immediate versus deferred moves from one click; for deferred confirmation, verify no subsequent movement occurs until a fresh click. Record the build and whether the native mail lock or pending flag was observable; a source declaration is not a protected-action test. |
+| AT-04–09, AT-14 | Test the material matrix below. Start with nonmatching stacks already attached and an empty gap. Check exact item, quantity, bag ordering, free slots, source movement and preservation of existing stacks. Click another category. One click should attach as many eligible whole stacks as fit using the native bag path. Record count, order and whether confirmation was delayed. No delayed callback may start another move. Record the build and whether the native mail lock or pending flag was observable; a source declaration is not a protected-action test. |
 | AT-10–13 | Full basket, item already on cursor, locked/soulbound/refundable stack, and no matching items. Confirm no unintended move. Test refusal with expendable materials and an invalid/unavailable context: no false success; test normal and locked source, a held item and a partial batch; verify no cursor clear, automatic return or follow-on attachment. Put down any held item manually. |
 | AT-15–19 | Note To, subject, body and money/COD before an attach. Blank or whitespace-only subject with verified cloth should become `Cloth materials`, including Blizzard's native auto-subject case. A typed subject survives, a later category does not replace the generated subject, and no match leaves blank alone. While a move is pending, edit subject or close the draft; no late overwrite or movement. |
 | AT-20–22, AT-24–27 | Log into two chars (including another realm/ruleset where possible). Check current char is excluded from Alts. Verify genuine two-word names and exact To text for qualified addresses. Test same name on two realms, multiple bare copies and a known plus bare copy; show a safe refusal when the user clicks an ambiguous bare entry, even with filters. Test retained source tags, sorted/searchable rows and offline contacts. Check unavailable/empty roster, refresh and selecting with an existing draft. Compare the exact outgoing text from each row (bare, qualified, case/spacing variants) as well as Blizzard autocomplete and server routing. Blizzard's cross-ruleset eligibility still applies. |

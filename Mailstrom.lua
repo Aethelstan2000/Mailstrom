@@ -1,4 +1,4 @@
--- Mailstrom 0.2.2 • Aethelstan Eluneweald of The Iceni
+-- Mailstrom 0.2.3 • Aethelstan Eluneweald of The Iceni
 local addon, ns = ...
 local panel
 
@@ -39,9 +39,9 @@ local function setup()
             if not GameTooltip then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(name)
-            GameTooltip:AddLine("Attaches whole stacks while each move is confirmed immediately.", 1, 1, 1, true)
-            GameTooltip:AddLine("If confirmation is delayed, wait for it and click again.", 1, 1, 1, true)
-            GameTooltip:AddLine("Without the mail-busy API, each click attempts one stack.", 1, 1, 1, true)
+            GameTooltip:AddLine("Attaches whole stacks in bag order, up to the free mail slots.", 1, 1, 1, true)
+            GameTooltip:AddLine("Wait for confirmation before clicking again.", 1, 1, 1, true)
+            GameTooltip:AddLine("Some clients may require another click when confirmation is delayed.", 1, 1, 1, true)
             GameTooltip:Show()
         end)
         button:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
@@ -78,7 +78,7 @@ events:SetScript("OnEvent", function(_, event, arg)
         if ns.hideBook then ns.hideBook() end
         sync()
     elseif event == "MAIL_FAILED" then
-        ns.Try(function() ns.attachments:poll(true) end)
+        ns.Try(function() ns.attachments:onFailure() end)
     elseif event == "MAIL_SEND_INFO_UPDATE" or event == "BAG_UPDATE_DELAYED" then
         ns.Try(function() ns.attachments:poll(false) end)
     end

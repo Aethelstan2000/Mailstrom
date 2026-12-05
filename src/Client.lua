@@ -136,6 +136,44 @@ local function canMove()
     return ok and ns.Readable(pending) == false
 end
 
+-- UseContainerItem is the native bag right-click action, so other
+-- interaction frames or a targeting spell must never get this call.
+local exclusiveFrames = { "MerchantFrame", "BankFrame", "GuildBankFrame", "AccountBankPanel",
+    "TradeFrame", "AuctionHouseFrame", "ItemUpgradeFrame",
+    "ItemSocketingFrame", "AzeriteRespecFrame", "RuneforgeFrame", "ObliterumForgeFrame",
+    "ChallengesKeystoneFrame", "ScrappingMachineFrame", "VoidStorageFrame" }
+
+local function nativeSafe()
+    if not ns.SendTab() or ns.Readable(inCombat()) ~= false or not cursorEmpty() then return false end
+    local lock = SendMailFrameLockSendMail
+    if lock and (type(lock.IsShown) ~= "function" or ns.Readable(lock:IsShown()) ~= false) then
+        return false
+    end
+    for _, name in ipairs(exclusiveFrames) do
+        local frame = _G[name]
+        if frame and (type(frame.IsShown) ~= "function" or ns.Readable(frame:IsShown()) ~= false) then
+            return false
+        end
+    end
+    local targeting = C_Spell and C_Spell.SpellIsTargeting or SpellIsTargeting
+    if type(targeting) ~= "function" then return false end
+    local ok, active = pcall(targeting)
+    return ok and ns.Readable(active) == false
+end
+
+local function hasNative()
+    local targeting = C_Spell and C_Spell.SpellIsTargeting or SpellIsTargeting
+    return type(C_Container.UseContainerItem) == "function" and type(targeting) == "function"
+end
+
+local function use(bag, slot)
+    if not nativeSafe() then return false end
+    -- Initial command-pending check belongs to attach(). Once this single
+    -- click starts, its own attachments may be pending; only this bounded
+    -- loop can place further requests, never a timer or an event.
+    return pcall(C_Container.UseContainerItem, bag, slot)
+end
+
 local function exactSource(source, tx)
     return source and source.id == tx.item.id and source.link == tx.item.link
         and source.count == tx.item.count and source.bound == false and source.loot == false
@@ -172,6 +210,7 @@ end
 ns.attachments = ns.NewAttachments({
     ready = ns.SendTab, available = available, inCombat = inCombat, cursorEmpty = cursorEmpty,
     canMove = canMove, canBatch = function() return pendingAPI() ~= nil end,
+    hasNative = hasNative, nativeSafe = nativeSafe, use = use,
     limit = function() return requireInteger(ATTACHMENTS_MAX_SEND) end,
     bags = bags, bagSize = bagSize, bagItem = bagItem, itemInfo = itemInfo, mail = mail, move = move,
     subject = function() return ns.Readable(SendMailSubjectEditBox:GetText()), revision end,

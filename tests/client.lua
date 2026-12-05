@@ -267,7 +267,108 @@ assert(find("Friend Elf-Outside  (Friends)"))
 SendMailFrame:Hide()
 eq(find("Cloth"),nil);eq(find("Friend Elf-Outside  (Friends)"),nil)
 SendMailFrame:Show();eq(find("Friend Elf-Outside  (Friends)"),nil)
+-- Native batch regression: the game accepts multiple requests from the
+-- hardware click before any source/target change becomes visible.
+local nativeCalls = {}
+local pendingWork = {}
+local spellTarget = false
+SpellIsTargeting = function() return spellTarget end
+C_Container.UseContainerItem = function(bagID, slot)
+    eq(bagID, 0)
+    assert(bag[slot])
+    nativeCalls[#nativeCalls + 1] = slot
+    pendingWork[#pendingWork + 1] = { slot = slot, item = bag[slot] }
+    commandPending = true
+end
+local function prepareBatch()
+    commandPending, spellTarget = false, false
+    bag = { material(2589, 2), material(2996, 3), material(2589, 5) }
+    slots, pendingWork, nativeCalls = {}, {}, {}
+    SendMailSubjectEditBox:SetText("")
+end
+local function land(request, target)
+    local entry = pendingWork[request]
+    eq(slots[target], nil)
+    slots[target], bag[entry.slot] = entry.item, nil
+end
+local function tickMail()
+    events:fire("OnEvent", "MAIL_SEND_INFO_UPDATE")
+    events:fire("OnEvent", "BAG_UPDATE_DELAYED")
+end
+prepareBatch()
+slots[2] = material(2447, 7)
+click("Cloth")
+eq(table.concat(nativeCalls, ","), "1,2")
+eq(slots[1],nil); eq(slots[3],nil); eq(bag[1].count,2)
+click("Cloth"); tickMail()
+eq(#nativeCalls,2)
+land(1,1); tickMail()
+eq(SendMailSubjectEditBox:GetText(),"")
+land(2,3); commandPending=false; tickMail()
+eq(slots[2].count,7); eq(bag[3].count,5); eq(SendMailSubjectEditBox:GetText(),"Cloth materials")
+assert(messages[#messages]:find("Attached 2 cloth stacks.",1,true))
+eq(picks, oldPicks+2); eq(drops, oldDrops+2)
+
+-- One request fails, two identical successfully moved: one-to-one matching
+-- and partial-result reporting must not count the unaccepted source.
+prepareBatch()
+bag[2] = material(2589, 2)
+click("Cloth")
+eq(table.concat(nativeCalls, ","), "1,2,3")
+events:fire("OnEvent", "MAIL_FAILED") -- Refusal can precede the successful writes.
+land(1,1); land(2,2); commandPending=false
+tickMail()
+timers[#timers]()
+assert(messages[#messages]:find("Only 2 of 3 attempted stacks could be verified.",1,true))
+eq(bag[3].count,5); eq(#nativeCalls,3)
+
+-- A changed draft is not success even if the overall slot count increased.
+prepareBatch()
+local previous = material(2447,7); slots[2] = previous
+click("Cloth")
+land(1,1); slots[2] = material(2447,9); tickMail()
+assert(messages[#messages]:find("Draft changed unexpectedly",1,true))
+eq(SendMailSubjectEditBox:GetText(),""); eq(#nativeCalls,2)
+prepareBatch()
+click("Cloth")
+slots[1] = material(2447,2); tickMail()
+assert(messages[#messages]:find("Draft changed unexpectedly",1,true))
+eq(SendMailSubjectEditBox:GetText(),""); eq(#nativeCalls,3)
+
+-- Native routing must not risk another bag action with a competing context.
+prepareBatch()
+MerchantFrame = make("Merchant",UIParent)
+click("Cloth"); eq(#nativeCalls,0)
+MerchantFrame:Hide()
+spellTarget=true
+click("Cloth"); eq(#nativeCalls,0)
+spellTarget=false
+commandPending=true
+click("Cloth"); eq(#nativeCalls,0)
+commandPending=false
+local nativeUse = C_Container.UseContainerItem
+C_Container.UseContainerItem = function(...)
+    nativeUse(...)
+    events:fire("OnEvent", "MAIL_FAILED")
+end
+click("Cloth"); eq(#nativeCalls,1)
+land(1,1); commandPending=false; tickMail()
+assert(messages[#messages]:find("client stopped the batch",1,true))
+C_Container.UseContainerItem = nativeUse
+
+-- Delayed results must not override a subject the player typed or restart
+-- work when the original draft has closed.
+prepareBatch()
+click("Cloth")
+SendMailSubjectEditBox:SetText("My own subject")
+SendMailSubjectEditBox:fire("OnTextChanged",true)
+land(1,1); land(2,2); land(3,3); commandPending=false; tickMail()
+eq(SendMailSubjectEditBox:GetText(),"My own subject")
+prepareBatch()
+click("Cloth")
+SendMailFrame:Hide(); timers[#timers](); SendMailFrame:Show(); tickMail()
+eq(#nativeCalls,3); eq(SendMailSubjectEditBox:GetText(),"")
 MailFrame:Hide();eq(find("Cloth"),nil)
 assert(MailstromDB.alts["qualified:bweep cat-home"])
 assert(drops>=4)
-print("Integrated client double passed: TOC, visibility, transactions, cursor recovery, fields and live contacts")
+print("Integrated client double passed: TOC, native batches, cursor fallback, fields and live contacts")
