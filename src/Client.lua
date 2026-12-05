@@ -57,7 +57,7 @@ local function available()
         and type(GetCursorInfo) == "function" and type(InCombatLockdown) == "function"
         and type(ClickSendMailItemButton) == "function" and type(GetSendMailItem) == "function"
         and type(HasSendMailItem) == "function"
-        and C_Mail and type(C_Mail.IsCommandPending) == "function" and integer(ATTACHMENTS_MAX_SEND)
+        and integer(ATTACHMENTS_MAX_SEND)
         and ATTACHMENTS_MAX_SEND > 0 and ATTACHMENTS_MAX_SEND <= 100
         and SendMailSubjectEditBox and type(SendMailSubjectEditBox.GetText) == "function"
         and C_Timer and type(C_Timer.After) == "function"
@@ -116,10 +116,24 @@ local function ownsCursor(tx)
         and itemKey(link) == tx.item.link
 end
 
+local function pendingAPI()
+    if C_Mail and type(C_Mail.IsCommandPending) == "function" then return C_Mail.IsCommandPending end
+end
+
 local function canMove()
-    return ns.SendTab() and not inCombat()
-        and not (SendMailFrameLockSendMail and SendMailFrameLockSendMail:IsShown())
-        and ns.Readable(C_Mail.IsCommandPending()) == false
+    if not ns.SendTab() or inCombat() then return false end
+    local lock = SendMailFrameLockSendMail
+    if lock and (type(lock.IsShown) ~= "function" or ns.Readable(lock:IsShown()) ~= false) then
+        return false
+    end
+    local check = pendingAPI()
+    if not check then
+        -- Source-backed native lock as a weaker observation. Without the
+        -- actual busy API, permit at most one attempt per hardware click.
+        return lock ~= nil
+    end
+    local ok, pending = pcall(check)
+    return ok and ns.Readable(pending) == false
 end
 
 local function exactSource(source, tx)
@@ -157,7 +171,7 @@ end
 
 ns.attachments = ns.NewAttachments({
     ready = ns.SendTab, available = available, inCombat = inCombat, cursorEmpty = cursorEmpty,
-    canMove = canMove,
+    canMove = canMove, canBatch = function() return pendingAPI() ~= nil end,
     limit = function() return requireInteger(ATTACHMENTS_MAX_SEND) end,
     bags = bags, bagSize = bagSize, bagItem = bagItem, itemInfo = itemInfo, mail = mail, move = move,
     subject = function() return ns.Readable(SendMailSubjectEditBox:GetText()), revision end,

@@ -77,6 +77,7 @@ local function fixture()
         available=function() return s.available end, ready=function() return s.open end,
         inCombat=function() return s.combat end, cursorEmpty=function() return not s.cursor end,
         canMove=function() return not s.mailBusy end,
+        canBatch=function() return not s.single end,
         limit=function() return s.limit end, bags=function() return {0,1} end,
         bagSize=function() return 5 end, bagItem=function(b,i) return s.bags[b][i] end,
         itemInfo=function(link)
@@ -129,6 +130,17 @@ test("attach in bag order, whole stacks into holes; preserve mail, stop at capac
     eq(s.reports[1],"Attached 3 cloth stacks.")
     a:attach("cloth","Cloth")
     eq(s.reports[2],"No free attachment slots.")
+end)
+
+test("compatibility mode never batches a second stack after success", function()
+    local s,a=fixture()
+    s.single=true
+    s.bags[0][1],s.bags[0][2]=item(2589,1),item(2996,1)
+    a:attach("cloth","Cloth")
+    eq(#s.moved,1);eq(s.slots[1].id,2589);eq(s.slots[2],nil)
+    assert(s.reports[1]:find("compatibility mode",1,true))
+    a:attach("cloth","Cloth")
+    eq(#s.moved,2);eq(s.slots[2].id,2996)
 end)
 
 test("multiple categories retain existing contents and first subject", function()

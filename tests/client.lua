@@ -135,6 +135,28 @@ SendMailFrame:Show()
 for _, label in ipairs({"Cloth","Herbs","Cooking","Ore","Bars","Leather","Enchanting","Gems","Address book"}) do
     assert(find(label),"missing button "..label)
 end
+-- An absent pending API can degrade to a single move only if the native
+-- lock is readable and clear; a present but indeterminate API is not absent.
+local documentedMail, nativeLock=C_Mail,SendMailFrameLockSendMail
+C_Mail=nil
+bag[1],bag[2]=material(2589,1),material(2996,1)
+click("Cloth")
+eq(picks,1);eq(drops,1);eq(slots[2],nil);eq(bag[2].itemID,2996)
+slots[1]=nil;bag[2]=nil
+SendMailFrameLockSendMail=nil
+bag[1]=material(2589,1)
+click("Cloth")
+eq(picks,1)
+SendMailFrameLockSendMail=nativeLock
+C_Mail={IsCommandPending=function() return nil end}
+click("Cloth")
+eq(picks,1)
+C_Mail={IsCommandPending=function() error("unavailable") end}
+click("Cloth")
+eq(picks,1)
+C_Mail=documentedMail
+SendMailSubjectEditBox:SetText("")
+
 eq(find("Cloth").parent.parent,MailFrame)
 eq(find("Cloth").parent.anchor[3],"TOPRIGHT")
 bag[1]=material(2589,4)

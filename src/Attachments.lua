@@ -116,6 +116,7 @@ function ns.NewAttachments(api)
         local limit = api.limit()
         local before = api.mail(limit)
         if not firstFree(before, limit) then api.report("No free attachment slots."); return end
+        local batch = api.canBatch()
         local tx = { limit = limit, label = label, count = 0 }
         tx.subject, tx.revision = api.subject()
 
@@ -155,6 +156,9 @@ function ns.NewAttachments(api)
                                     finish(tx, "An item is still held. Put it down in a free bag slot before retrying.")
                                 end
                             end
+                            return
+                        elseif not batch or not api.canBatch() then
+                            finish(tx, "Mailbox compatibility mode: click again for another stack.")
                             return
                         elseif not placed or not firstFree(api.mail(limit), limit) then
                             finish(tx)
