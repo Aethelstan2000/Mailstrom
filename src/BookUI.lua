@@ -19,9 +19,9 @@ end
 local function remember()
     if not book then return end
     local name, realm = call(UnitFullName, "player")
-    realm = ns.RealmName(realm) or ns.RealmName(call(GetNormalizedRealmName))
-        or ns.RealmName(call(GetRealmName))
-    if realm and name then book:remember(name, realm) end
+    -- Only a realm returned for this unit can qualify it. A generic realm
+    -- lookup may be blank or identify the current layer on Forever.
+    if name then book:remember(name, realm, call(UnitGUID, "player")) end
 end
 
 local function roster(countFn, nameFn, max)
@@ -94,7 +94,7 @@ local function build(panel)
     title:SetText("Mailstrom address book")
     button(picker, "Close", 64, 21, 285, -8, ns.hideBook)
 
-    local selectedGroup, editKey, removeKey
+    local selectedGroup, editKey, removeKey, editLegacy
     local page, pageSize = 1, 7
     local search, manual = edit(picker, 238, 92, -65, 96), edit(picker, 205, 14, -317, 96)
     local searchLabel = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -118,10 +118,11 @@ local function build(panel)
     local function selectRow(row)
         if not row or not ns.SendTab() then return end
         if row.sources.Saved then
-            editKey, removeKey = row.key, nil
-            manual:SetText(row.full)
+            editKey, removeKey, editLegacy = row.savedKey, nil, row.legacy ~= nil
+            manual:SetText(row.savedText)
             refresh()
         end
+        if row.blocked then ns.Report(row.blocked); return end
         local field = SendMailNameEditBox
         if field then
             local max = call(field.GetMaxLetters, field)
@@ -163,7 +164,7 @@ local function build(panel)
     local hint = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     hint:SetPoint("TOPLEFT", 14, -300)
     local function clearEdit()
-        editKey, removeKey = nil, nil
+        editKey, removeKey, editLegacy = nil, nil, nil
         manual:SetText("")
     end
     local save = button(picker, "Add", 63, 22, 221, -317, function()
@@ -193,7 +194,9 @@ local function build(panel)
             local entry = entries[(page - 1) * pageSize + i]
             row.entry = entry
             if entry then
-                row:SetText(entry.full .. "  (" .. entry.tags .. ")")
+                local marker = entry.legacy and "; confirm realm"
+                    or (entry.realmOrigin == "unknown" and "; realm unknown" or "")
+                row:SetText((entry.previousAddress or entry.address) .. "  (" .. entry.tags .. marker .. ")")
                 row:Show()
             else
                 row:Hide()
@@ -211,7 +214,8 @@ local function build(panel)
         else
             status:SetText(("%d matching address%s"):format(#entries, #entries == 1 and "" or "es"))
         end
-        hint:SetText(editKey and "Editing saved address" or "Save a character name or Name-Realm")
+        hint:SetText(editLegacy and "Confirm the address, including realm if known"
+            or (editKey and "Editing saved address" or "Save a character name or Name-Realm"))
         save:SetText(editKey and "Rename" or "Add")
         remove:SetText(removeKey and "Confirm" or "Remove")
         remove:SetEnabled(editKey ~= nil)

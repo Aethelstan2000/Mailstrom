@@ -72,7 +72,7 @@ InCombatLockdown=function() return false end
 UnitFullName=function() return "Bweep Cat","Home" end
 IsInGuild=function() return true end
 GetNumGuildMembers=function() return 2 end
-GetGuildRosterInfo=function(i) return ({"Guild Elf","Friend Elf-Outside"})[i] end
+GetGuildRosterInfo=function(i) return ({"Friend Elf","Friend Elf-Outside"})[i] end
 C_GuildInfo={GuildRoster=function() end}
 C_FriendList={GetNumFriends=function() return 1 end,
     GetFriendInfoByIndex=function() return {name="Friend Elf-Outside",connected=false} end}
@@ -167,6 +167,8 @@ eq(picks,oldPicks);eq(cursor.itemID,2996);cursor=nil
 SendMailNameEditBox:SetText("Original")
 SendMailBodyEditBox:SetText("Do not change")
 click("Address book")
+click("Friend Elf  (Guild; realm unknown)")
+eq(SendMailNameEditBox:GetText(),"Original")
 click("Friend Elf-Outside  (Guild, Friends)")
 eq(SendMailNameEditBox:GetText(),"Friend Elf-Outside")
 eq(SendMailSubjectEditBox:GetText(),"Cloth materials")
@@ -174,12 +176,12 @@ eq(SendMailBodyEditBox:GetText(),"Do not change")
 eq(slots[1].count,2)
 GetNumGuildMembers=function() error("Roster unavailable") end
 events:fire("OnEvent","GUILD_ROSTER_UPDATE")
-eq(find("Guild Elf-Home  (Guild)"),nil)
+eq(find("Friend Elf  (Guild; realm unknown)"),nil)
 assert(find("Friend Elf-Outside  (Friends)"))
 SendMailFrame:Hide()
 eq(find("Cloth"),nil);eq(find("Friend Elf-Outside  (Friends)"),nil)
 SendMailFrame:Show();eq(find("Friend Elf-Outside  (Friends)"),nil)
 MailFrame:Hide();eq(find("Cloth"),nil)
-assert(MailstromDB.alts["bweep cat-home"])
+assert(MailstromDB.alts["qualified:bweep cat-home"])
 assert(drops>=4)
 print("Integrated client double passed: TOC, visibility, transactions, cursor recovery, fields and live contacts")
