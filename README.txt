@@ -1,4 +1,4 @@
-Mailstrom v0.1.0 — World of Warcraft: Forever
+Mailstrom v0.1.1 — World of Warcraft: Forever
 Author: Aethelstan Eluneweald of The Iceni
 
 INSTALLATION
@@ -9,26 +9,30 @@ Restart the game if this is the first installation.
 USE
 Open a mailbox and select Send Mail. Eight category buttons appear to the
 right of the mailbox. Click one to attach matching whole stacks from your
-backpack and equipped bags. Mailstrom does not send the mail for you.
+backpack, bags and reagent bag. Mailstrom does not send the mail for you.
+
+COMMANDS
+/mailstrom audit   List trade goods in your bags and the category each would
+                   use. Read-only; works without the mailbox open.
+/mailstrom help
 
 CATEGORIES
 Cloth: trade-goods cloth, including bolts.
 Herbs: herb trade goods.
-Cooking: meat-class trade goods and a conservative list of raw fish.
-Ore: metal/stone trade goods with ' ore' in their English item name.
-Bars: metal/stone trade goods with ' bar' or ' ingot' in their English name.
+Cooking: meat-class trade goods (raw ingredients). Cooked food is never attached.
+Ore: metal/stone trade goods whose name ends with " Ore".
+Bars: metal/stone trade goods whose name ends with " Bar" or " Ingot".
 Leather: leather-class trade goods.
 Enchanting: enchanting-class trade goods.
-Gems: jewelcrafting trade goods (not socketable/cut gem-class items).
+Gems: jewelcrafting trade goods (uncut gems). Settings, wire, chains, thread, clasps and bands are excluded.
 
 KNOWN LIMITATIONS
-* Initial in-game test build: mail interactions and category coverage need
-  testing on the live Forever client.
-* Ore/Bar identification currently relies on English item names.
-* Some cooking ingredients and uncommon uncut gems may be missed. The filter
-  intentionally errs on the side of not attaching uncertain items.
-* Existing attachments are never deliberately replaced. In-game UI restrictions
-  may limit how many stacks can be attached per click.
-* The game must allow normal bag-item use to attach items through its Send tab.
+* Not yet verified in the Forever client. Use /mailstrom audit and the
+  in-game checklist (docs/IN_GAME_TEST_CHECKLIST.md) to check your items.
+* Ore, bar and gem rules use English item names. Other languages will match fewer items.
+* Some uncut gems or cooking ingredients may not match. Mailstrom errs on the side
+  of not attaching uncertain items.
+* Existing attachments are never replaced. The client may limit how many stacks
+  attach per click; click again for more.
 
-No automatic sending, saved recipients, address book or settings in v0.1.0.
+No automatic sending, saved recipients, address book or settings in this version.
