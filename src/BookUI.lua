@@ -149,6 +149,14 @@ local function build(panel)
         local row = button(picker, "", 338, 21, 13, -111 - (i - 1) * 22, function(self)
             ns.Try(function() selectRow(self.entry) end)
         end)
+        row:SetScript("OnEnter", function(self)
+            if not GameTooltip or not self.entry then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText("To: " .. self.entry.address)
+            if self.entry.blocked then GameTooltip:AddLine(self.entry.blocked, 1, 1, 1, true) end
+            GameTooltip:Show()
+        end)
+        row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
         row:GetFontString():ClearAllPoints()
         row:GetFontString():SetWordWrap(false)
         row:GetFontString():SetPoint("LEFT", 6, 0)
@@ -194,8 +202,9 @@ local function build(panel)
             local entry = entries[(page - 1) * pageSize + i]
             row.entry = entry
             if entry then
-                local marker = entry.legacy and "; confirm realm"
-                    or (entry.realmOrigin == "unknown" and "; realm unknown" or "")
+                local realmLabels = { unknown = "; realm unknown", inferred = "; realm inferred",
+                    verified = "; realm observed" }
+                local marker = entry.legacy and "; confirm realm" or (realmLabels[entry.realmOrigin] or "")
                 row:SetText((entry.previousAddress or entry.address) .. "  (" .. entry.tags .. marker .. ")")
                 row:Show()
             else

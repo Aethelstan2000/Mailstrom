@@ -210,6 +210,14 @@ click("Friend Elf  (Guild; realm unknown)")
 eq(SendMailNameEditBox:GetText(),"Original")
 click("Friend Elf-Outside  (Guild, Friends)")
 eq(SendMailNameEditBox:GetText(),"Friend Elf-Outside")
+local setTo=SendMailNameEditBox.SetText
+SendMailNameEditBox:SetText("Original")
+function SendMailNameEditBox:SetText(value)
+    setTo(self, value=="Friend Elf-Outside" and "Friend Elf" or value)
+end
+click("Friend Elf-Outside  (Guild, Friends)")
+eq(SendMailNameEditBox:GetText(),"Original") -- Native edit-box rewrite must not stick.
+SendMailNameEditBox.SetText=setTo
 eq(SendMailSubjectEditBox:GetText(),"Cloth materials")
 eq(SendMailBodyEditBox:GetText(),"Do not change")
 eq(slots[1].count,2)

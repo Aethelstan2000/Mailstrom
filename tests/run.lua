@@ -256,16 +256,15 @@ test("address keys preserve multiword names and distinguish realms", function()
     eq(ns.Address("Äna Lumière-Home","Other").address,"Äna Lumière-Home")
 end)
 
-test("known recipients merge only on qualified identity and preserve source provenance", function()
+test("qualified records merge only when the outgoing spelling is identical", function()
     local b=ns.NewBook({alts={},saved={}})
-    b:remember("Ana Light","Home")
+    b:remember("Ana Light-Home","Home")
     b:remember("Current Character","Home")
     assert(b:save("Ana Light-Home"))
-    local rows=b:rows({"ANA LIGHT-Home","Ana Light-Other","Zed"}, {"Ana Light-Home","Bob"})
+    local rows=b:rows({"Ana Light-Home","Ana Light-Other","Zed"}, {"Ana Light-Home","Bob"})
     eq(#rows,4)
-    eq(rows[1].key,"ana light-home")
     eq(rows[1].tags,"Alts, Guild, Friends, Saved")
-    eq(rows[1].origins.Alts,"inferred")
+    eq(rows[1].origins.Alts,"explicit")
     eq(rows[1].origins.Friends,"explicit")
     eq(rows[1].address,"Ana Light-Home")
     eq(rows[2].address,"Ana Light-Other")
@@ -275,6 +274,39 @@ test("known recipients merge only on qualified identity and preserve source prov
     eq(#b:rows(nil,nil,"Alts","Current"),0)
     eq(#b:rows(nil,nil,"Guild",""),0)
     eq(#b:rows({"Ana Light-Other"},nil,"Guild","OTHER"),1)
+end)
+
+test("source order cannot pick a different spelling or promote a bare alt", function()
+    local book=ns.NewBook({alts={legacy={name="Ana Light",realm="Other Realm"}},saved={}})
+    book:remember("Ana Light","Home","Player-1")
+    book:remember("Current Character","Home","Player-2")
+    assert(book:save("Ana Light-Other Realm"))
+    for _, guild in ipairs({
+        {"Ana Light", "Ana Light-OtherRealm", "ANA LIGHT-Home", "Ana Light-Other Realm"},
+        {"Ana Light-Other Realm", "ANA LIGHT-Home", "Ana Light-OtherRealm", "Ana Light"},
+    }) do
+        local rows=book:rows(guild,{"Ana Light-Home","Ana Light-Other Realm"})
+        eq(#rows,7)
+        local found={}
+        for _, row in ipairs(rows) do
+            if not row.qualified then
+                eq(row.address,"Ana Light")
+                assert(row.blocked)
+                found[row.realmOrigin]=true
+            else
+                found[row.address]=row
+                assert(not row.blocked)
+            end
+        end
+        assert(found.verified and found.inferred and found.unknown)
+        eq(found["Ana Light-Other Realm"].tags,"Guild, Friends, Saved")
+        eq(found["Ana Light-OtherRealm"].tags,"Guild")
+        eq(found["ANA LIGHT-Home"].tags,"Guild")
+        eq(found["Ana Light-Home"].tags,"Friends")
+        local onlyAlt=book:rows(guild,{"Ana Light-Home"},"Alts")
+        eq(#onlyAlt,2)
+        for _, row in ipairs(onlyAlt) do assert(row.blocked);eq(row.address,"Ana Light") end
+    end
 end)
 
 test("bare contacts stay separate and ambiguous even when a group hides the other records", function()
@@ -309,7 +341,9 @@ test("client-observed bare alts are recorded without inventing a realm", functio
     b:remember("Ana Light","Provided Realm","Player-1")
     b:remember("Other Alt",nil,"Player-2")
     eq(#b:rows(nil,nil,"Alts"),1)
-    eq(b:rows(nil,nil,"Alts")[1].address,"Ana Light-ProvidedRealm")
+    local observed=b:rows(nil,nil,"Alts")[1]
+    eq(observed.address,"Ana Light")
+    eq(observed.realmOrigin,"verified");eq(observed.realm,"ProvidedRealm")
 end)
 
 test("legacy addresses are visible for correction but not trusted for To", function()
