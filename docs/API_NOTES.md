@@ -12,6 +12,7 @@ Status key: **documented** = stated in Warcraft Wiki for the Forever game type (
 | `MAIL_SEND_INFO_UPDATE` | Confirming attachments | documented event for Forever | Fires when outgoing attachments change, including manual drags. Timing relative to bag updates is **unverified**. |
 | `C_Container.GetContainerNumSlots(bag)` | Bag scan | documented | Bags 0–4 and reagent bag 5 (Forever reagent-bag slot). Keyring (-1) is not scanned. |
 | `C_Container.GetContainerItemInfo(bag, slot)` | Bag scan and revalidation | documented | Table fields: itemID, stackCount, isLocked, isBound, hasLoot, isFiltered, itemName (10.1.5+). Returns nil for empty slots. `itemName` availability on Forever is **unverified**; name falls back to `C_Item.GetItemNameByID`. |
+| `GetSendMailItem` itemID and count | Attachment identity | documented | Returns name, itemID, texture, count, quality (7.0.3+ adds itemID). Used to match each requested stack by itemID and count (issue #7). |
 | `C_Container.UseContainerItem(bag, slot)` | Attaching a stack | documented as protected, allowed on Send Mail tab | Wiki lists "Mail frame open and on Send Mail tab: add the item to the attachments" as an allowed case. Whether several calls per click succeed is **unverified**. |
 | `GetCursorInfo()` | Cursor guard | assumed standard | Used to refuse work while an item is held and to detect a stuck cursor. **Unverified** on Forever. |
 | `C_Timer.After` | Guard timeout only (2 s) | assumed standard | Clears a pending attachment that never confirms. It does not drive any attachment. |
@@ -27,7 +28,8 @@ Status key: **documented** = stated in Warcraft Wiki for the Forever game type (
 ## Classification limits
 
 - Ore, bar and gem rules are English-name based. Non-English clients get fewer matches; nothing is attached by mistake.
-- The gem rule (`Rough ` prefix) is an assumption about Forever naming and must be checked with `/mailstrom audit`.
+- The gem rule (Jewelcrafting trade goods, minus settings, wire, chains, thread, clasps and bands) is a name heuristic. Check it with `/mailstrom audit`; false positives and misses are both possible (issue #5).
+- Cooking uses the Meat subclass (8). Raw fish are classified only if the client places them there. Wiki Classic database evidence: item ID 6291 is "Raw Brilliant Smallfish" (warcraft.wiki.gg, Database data). The other 20 legacy fish IDs remain unvalidated and are not used (issue #4).
 - Cooking uses the Meat subclass only. The v0.1.0 raw-fish list is held in `ns.PendingFish` and is not used for matching.
 
 ## Address book (0.3.0)

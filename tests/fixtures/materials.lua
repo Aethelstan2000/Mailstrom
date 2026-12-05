@@ -28,6 +28,8 @@ return {
     { name = "Tough Wolf Meat",     classID = 7, subClassID = 8, expected = "cooking", source = "standard-numbering" },
     { name = "Raw Longjaw Mud Snapper", classID = 7, subClassID = 8, expected = "cooking", source = "unverified-client" },
     { name = "Smoked Desert Dumplings", classID = 0, subClassID = 5, expected = nil,  source = "standard-numbering", note = "cooked food" },
+    { name = "Cooked Wolf Meat",   classID = 7, subClassID = 8, expected = nil,     source = "standard-numbering", note = "defensive guard: cooked name never attaches" },
+    { name = "Raw Brilliant Smallfish", classID = 7, subClassID = 8, expected = "cooking", source = "unverified-client", note = "item ID 6291 found in the wiki Classic item database; Forever class not confirmed" },
 
     -- Ore: ores only; bars and stone do not.
     { name = "Copper Ore",          classID = 7, subClassID = 7, expected = "ore",   source = "standard-numbering" },
@@ -59,4 +61,9 @@ return {
     { name = "Rough Bloodstone",    classID = 7, subClassID = 4, expected = "gems",  source = "unverified-client", note = "'Rough ' naming unverified" },
     { name = "Blue Sapphire",       classID = 3, subClassID = 0, expected = nil,     source = "standard-numbering", note = "cut gem" },
     { name = "Shimmering Setting",  classID = 7, subClassID = 4, expected = nil,     source = "unverified-client", note = "jewelcrafting reagent that is not an uncut gem" },
+    { name = "Malachite",         classID = 7, subClassID = 4, expected = "gems",  source = "unverified-client", note = "uncut gem without the Rough prefix" },
+    { name = "Jade",              classID = 7, subClassID = 4, expected = "gems",  source = "unverified-client", note = "uncut gem without the Rough prefix" },
+    { name = "Delicate Copper Wire", classID = 7, subClassID = 4, expected = nil, source = "unverified-client", note = "jewelcrafting reagent, not a gem" },
+    { name = "Gold Setting",      classID = 7, subClassID = 4, expected = nil,     source = "unverified-client", note = "jewelcrafting reagent, not a gem" },
+    { name = "Star Ruby",         classID = 3, subClassID = 0, expected = nil,     source = "standard-numbering", note = "cut gem, class 3" },
 }

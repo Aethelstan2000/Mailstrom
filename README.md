@@ -28,7 +28,7 @@ Commands:
 
 See `docs/DESIGN.md` section 3.1 for the rules. In short: Cloth and bolts of cloth; raw herbs; raw
 meat ingredients (cooked food excluded); ores; smelted bars and ingots; leather and hides; enchanting
-reagents; uncut ("Rough") gems. Finished gear is never attached.
+reagents; uncut gems (non-jewellery Jewelcrafting trade goods). Finished gear is never attached.
 
 ## Status
 
