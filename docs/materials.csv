@@ -1,0 +1,287 @@
+category,item_id,class_id,subclass_id,name_en,evidence
+bars,2840,7,7,Copper Bar,Reviewed smelted or recipe-grade metal
+bars,2841,7,7,Bronze Bar,Reviewed smelted or recipe-grade metal
+bars,2842,7,7,Silver Bar,Reviewed smelted or recipe-grade metal
+bars,3575,7,7,Iron Bar,Reviewed smelted or recipe-grade metal
+bars,3576,7,7,Tin Bar,Reviewed smelted or recipe-grade metal
+bars,3577,7,7,Gold Bar,Reviewed smelted or recipe-grade metal
+bars,3859,7,7,Steel Bar,Reviewed smelted or recipe-grade metal
+bars,3860,7,7,Mithril Bar,Reviewed smelted or recipe-grade metal
+bars,6037,7,7,Truesilver Bar,Reviewed smelted or recipe-grade metal
+bars,11371,7,7,Dark Iron Bar,Reviewed smelted or recipe-grade metal
+bars,12359,7,7,Thorium Bar,Reviewed smelted or recipe-grade metal
+bars,12360,7,7,Arcanite Bar,Reviewed smelted or recipe-grade metal
+bars,12655,7,7,Enchanted Thorium Bar,Reviewed smelted or recipe-grade metal
+bars,17203,7,7,Sulfuron Ingot,Reviewed smelted or recipe-grade metal
+bars,17771,7,7,Elementium Bar,Reviewed smelted or recipe-grade metal
+bars,249726,7,7,Azerothium Bar,Reviewed smelted or recipe-grade metal
+bars,251290,7,7,Legionite Bar,Reviewed smelted or recipe-grade metal
+bars,251291,7,7,Heavy Thorium Bar,Reviewed smelted or recipe-grade metal
+cloth,2589,7,5,Linen Cloth,Reviewed textile or intermediate
+cloth,2592,7,5,Wool Cloth,Reviewed textile or intermediate
+cloth,2996,7,5,Bolt of Linen Cloth,Reviewed textile or intermediate
+cloth,2997,7,5,Bolt of Woolen Cloth,Reviewed textile or intermediate
+cloth,3182,7,5,Spider's Silk,Reviewed textile or intermediate
+cloth,4305,7,5,Bolt of Silk Cloth,Reviewed textile or intermediate
+cloth,4306,7,5,Silk Cloth,Reviewed textile or intermediate
+cloth,4337,7,5,Thick Spider's Silk,Reviewed textile or intermediate
+cloth,4338,7,5,Mageweave Cloth,Reviewed textile or intermediate
+cloth,4339,7,5,Bolt of Mageweave,Reviewed textile or intermediate
+cloth,10285,7,5,Shadow Silk,Reviewed textile or intermediate
+cloth,14047,7,5,Runecloth,Reviewed textile or intermediate
+cloth,14048,7,5,Bolt of Runecloth,Reviewed textile or intermediate
+cloth,14227,7,5,Ironweb Spider Silk,Reviewed textile or intermediate
+cloth,14256,7,5,Felcloth,Reviewed textile or intermediate
+cloth,14342,7,5,Mooncloth,Reviewed textile or intermediate
+cooking,159,0,5,Refreshing Spring Water,"Cooking recipe input, not cooking output"
+cooking,723,7,8,Goretusk Liver,"Cooking recipe input, not cooking output"
+cooking,729,7,8,Stringy Vulture Meat,"Cooking recipe input, not cooking output"
+cooking,730,7,8,Murloc Eye,"Cooking recipe input, not cooking output"
+cooking,731,7,8,Goretusk Snout,"Cooking recipe input, not cooking output"
+cooking,769,7,8,Chunk of Boar Meat,"Cooking recipe input, not cooking output"
+cooking,785,7,9,Mageroyal,"Cooking recipe input, not cooking output"
+cooking,1015,7,8,Lean Wolf Flank,"Cooking recipe input, not cooking output"
+cooking,1080,7,8,Tough Condor Meat,"Cooking recipe input, not cooking output"
+cooking,1081,7,8,Crisp Spider Meat,"Cooking recipe input, not cooking output"
+cooking,1179,0,5,Ice Cold Milk,"Cooking recipe input, not cooking output"
+cooking,1468,7,8,Murloc Fin,"Cooking recipe input, not cooking output"
+cooking,1475,7,11,Small Venom Sac,"Cooking recipe input, not cooking output"
+cooking,2251,7,8,Gooey Spider Leg,"Cooking recipe input, not cooking output"
+cooking,2447,7,9,Peacebloom,"Cooking recipe input, not cooking output"
+cooking,2452,7,9,Swiftthistle,"Cooking recipe input, not cooking output"
+cooking,2672,7,8,Stringy Wolf Meat,"Cooking recipe input, not cooking output"
+cooking,2673,7,8,Coyote Meat,"Cooking recipe input, not cooking output"
+cooking,2674,7,8,Crawler Meat,"Cooking recipe input, not cooking output"
+cooking,2675,7,8,Crawler Claw,"Cooking recipe input, not cooking output"
+cooking,2677,7,8,Boar Ribs,"Cooking recipe input, not cooking output"
+cooking,2678,7,11,Mild Spices,"Cooking recipe input, not cooking output"
+cooking,2692,7,11,Hot Spices,"Cooking recipe input, not cooking output"
+cooking,2886,7,8,Crag Boar Rib,"Cooking recipe input, not cooking output"
+cooking,2924,7,8,Crocolisk Meat,"Cooking recipe input, not cooking output"
+cooking,3172,7,8,Boar Intestines,"Cooking recipe input, not cooking output"
+cooking,3173,7,8,Bear Meat,"Cooking recipe input, not cooking output"
+cooking,3174,7,8,Spider Ichor,"Cooking recipe input, not cooking output"
+cooking,3357,7,9,Liferoot,"Cooking recipe input, not cooking output"
+cooking,3404,7,8,Buzzard Wing,"Cooking recipe input, not cooking output"
+cooking,3667,7,8,Tender Crocolisk Meat,"Cooking recipe input, not cooking output"
+cooking,3685,7,8,Raptor Egg,"Cooking recipe input, not cooking output"
+cooking,3712,7,8,Turtle Meat,"Cooking recipe input, not cooking output"
+cooking,3713,7,11,Soothing Spices,"Cooking recipe input, not cooking output"
+cooking,3730,7,8,Big Bear Meat,"Cooking recipe input, not cooking output"
+cooking,3731,7,8,Lion Meat,"Cooking recipe input, not cooking output"
+cooking,3818,7,9,Fadeleaf,"Cooking recipe input, not cooking output"
+cooking,3821,7,9,Goldthorn,"Cooking recipe input, not cooking output"
+cooking,4402,7,11,Small Flame Sac,"Cooking recipe input, not cooking output"
+cooking,4536,0,5,Shiny Red Apple,"Cooking recipe input, not cooking output"
+cooking,4603,7,8,Raw Spotted Yellowtail,"Cooking recipe input, not cooking output"
+cooking,4655,7,8,Giant Clam Meat,"Cooking recipe input, not cooking output"
+cooking,5465,7,8,Small Spider Leg,"Cooking recipe input, not cooking output"
+cooking,5466,7,8,Scorpid Stinger,"Cooking recipe input, not cooking output"
+cooking,5467,7,8,Kodo Meat,"Cooking recipe input, not cooking output"
+cooking,5468,7,8,Soft Frenzy Flesh,"Cooking recipe input, not cooking output"
+cooking,5469,7,8,Strider Meat,"Cooking recipe input, not cooking output"
+cooking,5470,7,8,Thunder Lizard Tail,"Cooking recipe input, not cooking output"
+cooking,5471,7,8,Stag Meat,"Cooking recipe input, not cooking output"
+cooking,5503,7,8,Clam Meat,"Cooking recipe input, not cooking output"
+cooking,5504,7,8,Tangy Clam Meat,"Cooking recipe input, not cooking output"
+cooking,5637,7,11,Large Fang,"Cooking recipe input, not cooking output"
+cooking,6289,7,8,Raw Longjaw Mud Snapper,"Cooking recipe input, not cooking output"
+cooking,6291,7,8,Raw Brilliant Smallfish,"Cooking recipe input, not cooking output"
+cooking,6303,7,8,Raw Slitherskin Mackerel,"Cooking recipe input, not cooking output"
+cooking,6308,7,8,Raw Bristle Whisker Catfish,"Cooking recipe input, not cooking output"
+cooking,6317,7,8,Raw Loch Frenzy,"Cooking recipe input, not cooking output"
+cooking,6361,7,8,Raw Rainbow Fin Albacore,"Cooking recipe input, not cooking output"
+cooking,6362,7,8,Raw Rockscale Cod,"Cooking recipe input, not cooking output"
+cooking,6522,0,5,Deviate Fish,"Cooking recipe input, not cooking output"
+cooking,6889,7,8,Small Egg,"Cooking recipe input, not cooking output"
+cooking,7974,7,8,Zesty Clam Meat,"Cooking recipe input, not cooking output"
+cooking,8146,7,11,Wicked Claw,"Cooking recipe input, not cooking output"
+cooking,8150,7,6,Deeprock Salt,"Cooking recipe input, not cooking output"
+cooking,8365,7,8,Raw Mithril Head Trout,"Cooking recipe input, not cooking output"
+cooking,8838,7,9,Sungrass,"Cooking recipe input, not cooking output"
+cooking,8959,7,8,Raw Spinefin Halibut,"Cooking recipe input, not cooking output"
+cooking,10284,7,8,Simple Flour,"Cooking recipe input, not cooking output"
+cooking,12037,7,8,Mystery Meat,"Cooking recipe input, not cooking output"
+cooking,12184,7,8,Raptor Flesh,"Cooking recipe input, not cooking output"
+cooking,12202,7,8,Tiger Meat,"Cooking recipe input, not cooking output"
+cooking,12203,7,8,Red Wolf Meat,"Cooking recipe input, not cooking output"
+cooking,12204,7,8,Heavy Kodo Meat,"Cooking recipe input, not cooking output"
+cooking,12205,7,8,White Spider Meat,"Cooking recipe input, not cooking output"
+cooking,12206,7,8,Tender Crab Meat,"Cooking recipe input, not cooking output"
+cooking,12207,7,8,Giant Egg,"Cooking recipe input, not cooking output"
+cooking,12208,7,8,Tender Wolf Meat,"Cooking recipe input, not cooking output"
+cooking,12223,7,8,Meaty Bat Wing,"Cooking recipe input, not cooking output"
+cooking,13465,7,9,Mountain Silversage,"Cooking recipe input, not cooking output"
+cooking,13754,7,8,Raw Glossy Mightfish,"Cooking recipe input, not cooking output"
+cooking,13755,0,5,Raw Winter Squid,"Cooking recipe input, not cooking output"
+cooking,13756,7,8,Raw Summer Bass,"Cooking recipe input, not cooking output"
+cooking,13758,7,8,Raw Redgill,"Cooking recipe input, not cooking output"
+cooking,13759,7,8,Raw Nightfin Snapper,"Cooking recipe input, not cooking output"
+cooking,13760,7,8,Raw Sunscale Salmon,"Cooking recipe input, not cooking output"
+cooking,13888,7,8,Darkclaw Lobster,"Cooking recipe input, not cooking output"
+cooking,13889,7,8,Raw Whitescale Salmon,"Cooking recipe input, not cooking output"
+cooking,13893,0,5,Large Raw Mightfish,"Cooking recipe input, not cooking output"
+cooking,17194,15,3,Holiday Spices,"Cooking recipe input, not cooking output"
+cooking,18255,0,5,Runn Tum Tuber,"Cooking recipe input, not cooking output"
+cooking,20424,7,8,Sandworm Meat,"Cooking recipe input, not cooking output"
+cooking,21024,7,8,Chimaerok Tenderloin,"Cooking recipe input, not cooking output"
+cooking,21071,7,8,Raw Sagefish,"Cooking recipe input, not cooking output"
+cooking,21153,7,8,Raw Greater Sagefish,"Cooking recipe input, not cooking output"
+cooking,239016,7,8,Holy Salts,"Cooking recipe input, not cooking output"
+cooking,239017,7,8,Exquisite Spices,"Cooking recipe input, not cooking output"
+cooking,249796,0,5,Hyjal Berries,"Cooking recipe input, not cooking output"
+cooking,251524,7,11,Whimsyfin,"Cooking recipe input, not cooking output"
+enchanting,10938,7,12,Lesser Magic Essence,Reviewed enchanting reagent (not tool or oil)
+enchanting,10939,7,12,Greater Magic Essence,Reviewed enchanting reagent (not tool or oil)
+enchanting,10940,7,12,Strange Dust,Reviewed enchanting reagent (not tool or oil)
+enchanting,10978,7,12,Small Glimmering Shard,Reviewed enchanting reagent (not tool or oil)
+enchanting,10998,7,12,Lesser Astral Essence,Reviewed enchanting reagent (not tool or oil)
+enchanting,11082,7,12,Greater Astral Essence,Reviewed enchanting reagent (not tool or oil)
+enchanting,11083,7,12,Soul Dust,Reviewed enchanting reagent (not tool or oil)
+enchanting,11084,7,12,Large Glimmering Shard,Reviewed enchanting reagent (not tool or oil)
+enchanting,11134,7,12,Lesser Mystic Essence,Reviewed enchanting reagent (not tool or oil)
+enchanting,11135,7,12,Greater Mystic Essence,Reviewed enchanting reagent (not tool or oil)
+enchanting,11137,7,12,Vision Dust,Reviewed enchanting reagent (not tool or oil)
+enchanting,11138,7,12,Small Glowing Shard,Reviewed enchanting reagent (not tool or oil)
+enchanting,11139,7,12,Large Glowing Shard,Reviewed enchanting reagent (not tool or oil)
+enchanting,11174,7,12,Lesser Nether Essence,Reviewed enchanting reagent (not tool or oil)
+enchanting,11175,7,12,Greater Nether Essence,Reviewed enchanting reagent (not tool or oil)
+enchanting,11176,7,12,Dream Dust,Reviewed enchanting reagent (not tool or oil)
+enchanting,11177,7,12,Small Radiant Shard,Reviewed enchanting reagent (not tool or oil)
+enchanting,11178,7,12,Large Radiant Shard,Reviewed enchanting reagent (not tool or oil)
+enchanting,14343,7,12,Small Brilliant Shard,Reviewed enchanting reagent (not tool or oil)
+enchanting,14344,7,12,Large Brilliant Shard,Reviewed enchanting reagent (not tool or oil)
+enchanting,16202,7,12,Lesser Eternal Essence,Reviewed enchanting reagent (not tool or oil)
+enchanting,16203,7,12,Greater Eternal Essence,Reviewed enchanting reagent (not tool or oil)
+enchanting,16204,7,12,Illusion Dust,Reviewed enchanting reagent (not tool or oil)
+enchanting,20725,7,12,Nexus Crystal,Reviewed enchanting reagent (not tool or oil)
+enchanting,247786,7,12,Mote of Magic,Reviewed enchanting reagent (not tool or oil)
+enchanting,274030,7,12,Malleable Essence of Nature,Reviewed enchanting reagent (not tool or oil)
+gems,774,7,11,Malachite,Reviewed raw gem/crystal or pearl
+gems,818,7,11,Tigerseye,Reviewed raw gem/crystal or pearl
+gems,1206,7,11,Moss Agate,Reviewed raw gem/crystal or pearl
+gems,1210,7,11,Shadowgem,Reviewed raw gem/crystal or pearl
+gems,1529,7,11,Jade,Reviewed raw gem/crystal or pearl
+gems,1705,7,11,Lesser Moonstone,Reviewed raw gem/crystal or pearl
+gems,3864,7,11,Citrine,Reviewed raw gem/crystal or pearl
+gems,5498,7,11,Small Lustrous Pearl,Reviewed raw gem/crystal or pearl
+gems,5500,7,11,Iridescent Pearl,Reviewed raw gem/crystal or pearl
+gems,7909,7,11,Aquamarine,Reviewed raw gem/crystal or pearl
+gems,7910,7,11,Star Ruby,Reviewed raw gem/crystal or pearl
+gems,7971,7,11,Black Pearl,Reviewed raw gem/crystal or pearl
+gems,12361,7,11,Blue Sapphire,Reviewed raw gem/crystal or pearl
+gems,12363,7,11,Arcane Crystal,Reviewed raw gem/crystal or pearl
+gems,12364,7,11,Huge Emerald,Reviewed raw gem/crystal or pearl
+gems,12799,7,11,Large Opal,Reviewed raw gem/crystal or pearl
+gems,12800,7,11,Azerothian Diamond,Reviewed raw gem/crystal or pearl
+gems,13926,7,11,Golden Pearl,Reviewed raw gem/crystal or pearl
+gems,19774,7,11,Souldarite,Reviewed raw gem/crystal or pearl
+herbs,765,7,9,Silverleaf,Reviewed herb (not seed)
+herbs,785,7,9,Mageroyal,Reviewed herb (not seed)
+herbs,2447,7,9,Peacebloom,Reviewed herb (not seed)
+herbs,2449,7,9,Earthroot,Reviewed herb (not seed)
+herbs,2450,7,9,Briarthorn,Reviewed herb (not seed)
+herbs,2452,7,9,Swiftthistle,Reviewed herb (not seed)
+herbs,2453,7,9,Bruiseweed,Reviewed herb (not seed)
+herbs,3355,7,9,Wild Steelbloom,Reviewed herb (not seed)
+herbs,3356,7,9,Kingsblood,Reviewed herb (not seed)
+herbs,3357,7,9,Liferoot,Reviewed herb (not seed)
+herbs,3358,7,9,Khadgar's Whisker,Reviewed herb (not seed)
+herbs,3369,7,9,Grave Moss,Reviewed herb (not seed)
+herbs,3818,7,9,Fadeleaf,Reviewed herb (not seed)
+herbs,3819,7,9,Wintersbite,Reviewed herb (not seed)
+herbs,3820,7,9,Stranglekelp,Reviewed herb (not seed)
+herbs,3821,7,9,Goldthorn,Reviewed herb (not seed)
+herbs,4625,7,9,Firebloom,Reviewed herb (not seed)
+herbs,8153,7,9,Wildvine,Reviewed herb (not seed)
+herbs,8831,7,9,Purple Lotus,Reviewed herb (not seed)
+herbs,8836,7,9,Arthas' Tears,Reviewed herb (not seed)
+herbs,8838,7,9,Sungrass,Reviewed herb (not seed)
+herbs,8839,7,9,Blindweed,Reviewed herb (not seed)
+herbs,8845,7,9,Ghost Mushroom,Reviewed herb (not seed)
+herbs,8846,7,9,Gromsblood,Reviewed herb (not seed)
+herbs,13463,7,9,Dreamfoil,Reviewed herb (not seed)
+herbs,13464,7,9,Golden Sansam,Reviewed herb (not seed)
+herbs,13465,7,9,Mountain Silversage,Reviewed herb (not seed)
+herbs,13466,7,9,Plaguebloom,Reviewed herb (not seed)
+herbs,13467,7,9,Icecap,Reviewed herb (not seed)
+herbs,13468,7,9,Black Lotus,Reviewed herb (not seed)
+herbs,19726,7,9,Bloodvine,Reviewed herb (not seed)
+herbs,234012,7,9,Hive Thistle,Reviewed herb (not seed)
+herbs,248821,7,9,Demonsage,Reviewed herb (not seed)
+herbs,248822,7,9,Death Lotus,Reviewed herb (not seed)
+herbs,248823,7,9,Marefoil,Reviewed herb (not seed)
+herbs,249274,7,9,Stranglevine,Reviewed herb (not seed)
+herbs,249399,7,9,Frilled Lichen,Reviewed herb (not seed)
+herbs,249424,7,9,Rosecap,Reviewed herb (not seed)
+leather,783,7,6,Light Hide,Reviewed leather/hide/scale-type material
+leather,2318,7,6,Light Leather,Reviewed leather/hide/scale-type material
+leather,2319,7,6,Medium Leather,Reviewed leather/hide/scale-type material
+leather,2934,7,6,Ruined Leather Scraps,Reviewed leather/hide/scale-type material
+leather,4231,7,6,Cured Light Hide,Reviewed leather/hide/scale-type material
+leather,4232,7,6,Medium Hide,Reviewed leather/hide/scale-type material
+leather,4233,7,6,Cured Medium Hide,Reviewed leather/hide/scale-type material
+leather,4234,7,6,Heavy Leather,Reviewed leather/hide/scale-type material
+leather,4235,7,6,Heavy Hide,Reviewed leather/hide/scale-type material
+leather,4236,7,6,Cured Heavy Hide,Reviewed leather/hide/scale-type material
+leather,4304,7,6,Thick Leather,Reviewed leather/hide/scale-type material
+leather,4461,7,6,Raptor Hide,Reviewed leather/hide/scale-type material
+leather,5082,7,6,Thin Kodo Leather,Reviewed leather/hide/scale-type material
+leather,5784,7,6,Slimy Murloc Scale,Reviewed leather/hide/scale-type material
+leather,5785,7,6,Thick Murloc Scale,Reviewed leather/hide/scale-type material
+leather,6470,7,6,Deviate Scale,Reviewed leather/hide/scale-type material
+leather,6471,7,6,Perfect Deviate Scale,Reviewed leather/hide/scale-type material
+leather,7286,7,6,Black Whelp Scale,Reviewed leather/hide/scale-type material
+leather,7287,7,6,Red Whelp Scale,Reviewed leather/hide/scale-type material
+leather,7392,7,6,Green Whelp Scale,Reviewed leather/hide/scale-type material
+leather,7428,7,6,Shadowcat Hide,Reviewed leather/hide/scale-type material
+leather,8154,7,6,Scorpid Scale,Reviewed leather/hide/scale-type material
+leather,8165,7,6,Worn Dragonscale,Reviewed leather/hide/scale-type material
+leather,8167,7,6,Turtle Scale,Reviewed leather/hide/scale-type material
+leather,8169,7,6,Thick Hide,Reviewed leather/hide/scale-type material
+leather,8170,7,6,Rugged Leather,Reviewed leather/hide/scale-type material
+leather,8171,7,6,Rugged Hide,Reviewed leather/hide/scale-type material
+leather,8172,7,6,Cured Thick Hide,Reviewed leather/hide/scale-type material
+leather,8368,7,6,Thick Wolfhide,Reviewed leather/hide/scale-type material
+leather,12607,7,6,Brilliant Chromatic Scale,Reviewed leather/hide/scale-type material
+leather,12810,7,6,Enchanted Leather,Reviewed leather/hide/scale-type material
+leather,15407,7,6,Cured Rugged Hide,Reviewed leather/hide/scale-type material
+leather,15408,7,6,Heavy Scorpid Scale,Reviewed leather/hide/scale-type material
+leather,15410,7,6,Scale of Onyxia,Reviewed leather/hide/scale-type material
+leather,15412,7,6,Green Dragonscale,Reviewed leather/hide/scale-type material
+leather,15414,7,6,Red Dragonscale,Reviewed leather/hide/scale-type material
+leather,15415,7,6,Blue Dragonscale,Reviewed leather/hide/scale-type material
+leather,15416,7,6,Black Dragonscale,Reviewed leather/hide/scale-type material
+leather,15417,7,6,Devilsaur Leather,Reviewed leather/hide/scale-type material
+leather,15419,7,6,Warbear Leather,Reviewed leather/hide/scale-type material
+leather,15422,7,6,Frostsaber Leather,Reviewed leather/hide/scale-type material
+leather,15423,7,6,Chimera Leather,Reviewed leather/hide/scale-type material
+leather,17012,7,6,Core Leather,Reviewed leather/hide/scale-type material
+leather,17967,7,6,Refined Scale of Onyxia,Reviewed leather/hide/scale-type material
+leather,19767,7,6,Primal Bat Leather,Reviewed leather/hide/scale-type material
+leather,19768,7,6,Primal Tiger Leather,Reviewed leather/hide/scale-type material
+leather,20381,7,6,Dreamscale,Reviewed leather/hide/scale-type material
+leather,20498,7,6,Silithid Chitin,Reviewed leather/hide/scale-type material
+leather,20500,7,6,Light Silithid Carapace,Reviewed leather/hide/scale-type material
+leather,20501,7,6,Heavy Silithid Carapace,Reviewed leather/hide/scale-type material
+leather,213369,7,6,Faintly Glowing Leather,Reviewed leather/hide/scale-type material
+leather,248824,7,6,Fel Hide,Reviewed leather/hide/scale-type material
+leather,248825,7,6,Fel Leather,Reviewed leather/hide/scale-type material
+leather,249427,7,6,Pristine Leather,Reviewed leather/hide/scale-type material
+leather,249428,7,6,Pristine Hide,Reviewed leather/hide/scale-type material
+leather,249429,7,6,Pristine Scale,Reviewed leather/hide/scale-type material
+ore,2770,7,7,Copper Ore,Reviewed raw ore/mineral
+ore,2771,7,7,Tin Ore,Reviewed raw ore/mineral
+ore,2772,7,7,Iron Ore,Reviewed raw ore/mineral
+ore,2775,7,7,Silver Ore,Reviewed raw ore/mineral
+ore,2776,7,7,Gold Ore,Reviewed raw ore/mineral
+ore,3858,7,7,Mithril Ore,Reviewed raw ore/mineral
+ore,7911,7,7,Truesilver Ore,Reviewed raw ore/mineral
+ore,10620,7,7,Thorium Ore,Reviewed raw ore/mineral
+ore,11099,7,7,Dark Iron Ore,Reviewed raw ore/mineral
+ore,11370,7,7,Dark Iron Ore,Reviewed raw ore/mineral
+ore,18562,7,7,Elementium Ore,Reviewed raw ore/mineral
+ore,248815,7,7,Heavy Thorium Ore,Reviewed raw ore/mineral
+ore,249391,7,7,Pyrite,Reviewed raw ore/mineral
+ore,249425,7,7,Bauxite,Reviewed raw ore/mineral
+ore,249426,7,7,Pitchblende,Reviewed raw ore/mineral
