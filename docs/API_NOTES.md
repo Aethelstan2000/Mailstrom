@@ -29,3 +29,21 @@ Status key: **documented** = stated in Warcraft Wiki for the Forever game type (
 - Ore, bar and gem rules are English-name based. Non-English clients get fewer matches; nothing is attached by mistake.
 - The gem rule (`Rough ` prefix) is an assumption about Forever naming and must be checked with `/mailstrom audit`.
 - Cooking uses the Meat subclass only. The v0.1.0 raw-fish list is held in `ns.PendingFish` and is not used for matching.
+
+## Address book (0.3.0)
+
+| API | Used for | Status | Source / note |
+| --- | --- | --- | --- |
+| `GetGuildRosterInfo(index)` | Guild members (name, online flag) | documented for Forever | Warcraft Wiki: returns `Name-Realm` for cross-realm members; offline members are included. Used guarded: empty roster shows a status message. |
+| `GetNumGuildMembers()`, `IsInGuild()` | Guild availability | assumed standard | Not separately confirmed on Forever. |
+| `C_GuildInfo.GuildRoster()` / `GuildRoster()` | Requesting a fresh roster | assumed standard | Rate-limited to once per 15 s. Refresh on `GUILD_ROSTER_UPDATE`. **Unverified** on Forever. |
+| `C_FriendList.GetFriendInfoByIndex(index)` | Friends list | documented for Forever | Returns table with `name`, `connected`. No realm field: friends are addressed by the name the client gives. |
+| `C_FriendList.GetNumFriends()`, `C_FriendList.ShowFriends()` | Friend count and refresh | assumed standard | Not separately confirmed on Forever. Legacy `GetNumFriends`/`GetFriendInfo` used only if the namespace is absent. |
+| `UnitName`, `UnitClass`, `GetNormalizedRealmName`, `GetRealmName` | Recording the current character as an alt | assumed standard | Normalised realm (no spaces) is used for addressing. **Unverified** on Forever. |
+| `SendMailNameEditBox:SetText(text)` | Filling the To field | assumed Blizzard widget | Only the To field is written; nothing is sent. **Unverified** on Forever. |
+| `SavedVariables: MailstromDB` (TOC) | Alts and Saved recipients | documented TOC directive | Account-wide. Guild and Friends are never written to it. |
+
+Address book limitations:
+- Alts are only known for characters logged into on this account.
+- Friends with no realm cannot be given a realm. Mailstrom never invents one.
+- Guild and friends data may be stale until the server sends an update.

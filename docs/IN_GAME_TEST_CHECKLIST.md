@@ -60,3 +60,18 @@ Run `/reload` after copying new files.
 | Run `/mailstrom audit` with mixed bags (no mail needed). | Summary counts per category, then one line per trade good: `bag:slot name [class/subclass] -> category`. | NOT RUN |
 | Compare audit output with the expected categories in `tests/fixtures/materials.lua`. | Record any mismatch with name, class, subclass and bag line. Send these back to fix the rules. | NOT RUN |
 | Unvalidated raw fish in bags. | Summary reports the count, and those items are not attached. | NOT RUN |
+
+## Address book (0.3.0)
+
+Open with the **Recipients** button under the eight material buttons (Send Mail tab only).
+
+| ID | Step | Expected | Result |
+| --- | --- | --- | --- |
+| AT-20 | Click a known alt. | To field fills exactly as `Name-Realm`; nothing sent; subject/body/money unchanged. | NOT RUN |
+| AT-21 | Check Guild with a populated roster, outside a guild, and right after login. | Members listed; "You are not in a guild." / "not loaded yet" messages; no errors. | NOT RUN |
+| AT-22 | Change a friend online/offline; open the popup. | Friends shown with (offline) where applicable; saved list unchanged. | NOT RUN |
+| AT-23 | Add, rename and delete a Saved entry; `/reload`; reopen. | Saved entries persist. | NOT RUN |
+| AT-24 | Log a character in on another realm. | Alts entry shows `Name-Realm` (no spaces in realm). | NOT RUN |
+| AT-25 | Same character in alts and guild. | Appears once with labels "Alts, Guild". | NOT RUN |
+| AT-26 | Type in the search box; check alphabetical order. | Matching entries only; alphabetical within each section. | NOT RUN |
+| AT-27 | Select a recipient with an existing subject, body and attachments. | Only the To field changes. | NOT RUN |

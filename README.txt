@@ -1,4 +1,4 @@
-Mailstrom v0.2.0 — World of Warcraft: Forever
+Mailstrom v0.3.0 — World of Warcraft: Forever
 Author: Aethelstan Eluneweald of The Iceni
 
 INSTALLATION
@@ -38,4 +38,10 @@ KNOWN LIMITATIONS
 Subject: when attachments are confirmed and the subject is blank, it is set to "<Category> materials"
 (Herbs: "Herbs"). A subject you have typed is never changed.
 
-No automatic sending, saved recipients, address book or settings in this version.
+RECIPIENTS
+Click Recipients under the material buttons. The popup lists Alts (your characters on this
+account), Guild, Friends and Saved (your own). Click a name to fill the To field. Nothing is sent.
+Use the search box to filter. Saved: type a name and press Add, or Edit an entry, change it and Save,
+or Delete. Guild and friends are shown live and are not saved.
+
+No automatic sending and no settings panel in this version.
