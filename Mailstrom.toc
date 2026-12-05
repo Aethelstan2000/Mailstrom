@@ -9,4 +9,6 @@ src/MaterialsData.lua
 src/Materials.lua
 src/Attachments.lua
 src/Client.lua
+src/AddressBook.lua
+src/BookUI.lua
 Mailstrom.lua

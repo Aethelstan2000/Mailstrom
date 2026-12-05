@@ -1,0 +1,241 @@
+local _, ns = ...
+local book, picker, guild, friends, refresh
+
+local function call(fn, ...)
+    if type(fn) ~= "function" then return end
+    local ok, a, b = pcall(fn, ...)
+    if ok then return ns.Readable(a), ns.Readable(b) end
+end
+
+local function init()
+    if book then return end
+    if type(MailstromDB) ~= "table" then MailstromDB = {} end
+    local db = MailstromDB
+    if type(db.alts) ~= "table" then db.alts = {} end
+    if type(db.saved) ~= "table" then db.saved = {} end
+    book = ns.NewBook(db)
+end
+
+local function remember()
+    if not book then return end
+    local name, realm = call(UnitFullName, "player")
+    realm = ns.RealmName(realm) or ns.RealmName(call(GetNormalizedRealmName))
+        or ns.RealmName(call(GetRealmName))
+    if realm and name then book:remember(name, realm) end
+end
+
+local function roster(countFn, nameFn, max)
+    local count = call(countFn)
+    if type(count) ~= "number" or count < 0 or count > max or count % 1 ~= 0 then return end
+    local rows = {}
+    for index = 1, count do
+        local name = call(nameFn, index)
+        if type(name) == "string" and name ~= "" then rows[#rows + 1] = name end
+    end
+    if count > 0 and #rows == 0 then return end
+    return rows
+end
+
+local function collect()
+    guild = call(IsInGuild) == true and roster(GetNumGuildMembers, GetGuildRosterInfo, 1500) or nil
+    friends = C_FriendList and roster(C_FriendList.GetNumFriends, function(index)
+        local info = C_FriendList.GetFriendInfoByIndex(index)
+        return info and info.name
+    end, 1000) or nil
+end
+
+function ns.addressEvent(event, arg)
+    if event == "ADDON_LOADED" and arg == "Mailstrom" then init()
+    elseif event == "PLAYER_LOGIN" or event == "PLAYER_ENTERING_WORLD" then
+        init()
+        remember()
+    elseif event == "GUILD_ROSTER_UPDATE" or event == "PLAYER_GUILD_UPDATE" or event == "FRIENDLIST_UPDATE" then
+        if picker and picker:IsShown() then collect(); refresh() end
+    end
+end
+
+function ns.hideBook()
+    if picker then picker:Hide() end
+end
+
+local function button(parent, label, width, height, left, top, click)
+    local control = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+    control:SetSize(width, height)
+    control:SetPoint("TOPLEFT", left, top)
+    control:SetText(label)
+    control:SetScript("OnClick", click)
+    return control
+end
+
+local function edit(parent, width, left, top, length)
+    local control = CreateFrame("EditBox", nil, parent, "InputBoxTemplate")
+    control:SetSize(width, 22)
+    control:SetPoint("TOPLEFT", left, top)
+    control:SetAutoFocus(false)
+    control:SetMaxLetters(length)
+    control:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    return control
+end
+
+local function build(panel)
+    picker = CreateFrame("Frame", nil, MailFrame, "BackdropTemplate")
+    picker:SetSize(364, 370)
+    picker:SetFrameStrata("DIALOG")
+    picker:SetFrameLevel(panel:GetFrameLevel() + 2)
+    picker:SetBackdrop({
+        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+    })
+    picker:EnableMouse(true)
+    local title = picker:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    title:SetPoint("TOPLEFT", 13, -12)
+    title:SetText("Mailstrom address book")
+    button(picker, "Close", 64, 21, 285, -8, ns.hideBook)
+
+    local selectedGroup, editKey, removeKey
+    local page, pageSize = 1, 7
+    local search, manual = edit(picker, 238, 92, -65, 96), edit(picker, 205, 14, -317, 96)
+    local searchLabel = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    searchLabel:SetPoint("TOPLEFT", 15, -70)
+    searchLabel:SetText("Find address:")
+    local status = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    status:SetPoint("TOPLEFT", 15, -94)
+    status:SetPoint("TOPRIGHT", -15, -94)
+    status:SetJustifyH("LEFT")
+    status:SetWordWrap(false)
+
+    local tabs = {}
+    for i, tab in ipairs({ "All", "Alts", "Guild", "Friends", "Saved" }) do
+        local group = tab ~= "All" and tab or nil
+        tabs[i] = button(picker, tab, 66, 23, 13 + (i - 1) * 68, -34, function()
+            selectedGroup, page, removeKey = group, 1, nil
+            refresh()
+        end)
+    end
+
+    local function selectRow(row)
+        if not row or not ns.SendTab() then return end
+        if row.sources.Saved then
+            editKey, removeKey = row.key, nil
+            manual:SetText(row.full)
+            refresh()
+        end
+        local field = SendMailNameEditBox
+        if field then
+            local max = call(field.GetMaxLetters, field)
+            if type(max) == "number" and max > 0 and #row.address > max then
+                ns.Report("This address may not fit the recipient field. Please enter it manually.")
+                return
+            end
+            field:SetText(row.address)
+            if field:GetText() ~= row.address then
+                ns.Report("The client changed the recipient text. Verify the To field before sending.")
+            end
+        end
+    end
+
+    local controls = {}
+    for i = 1, pageSize do
+        local row = button(picker, "", 338, 21, 13, -111 - (i - 1) * 22, function(self)
+            ns.Try(function() selectRow(self.entry) end)
+        end)
+        row:GetFontString():SetWordWrap(false)
+        row:GetFontString():SetPoint("LEFT", 6, 0)
+        row:GetFontString():SetPoint("RIGHT", -6, 0)
+        row:GetFontString():SetJustifyH("LEFT")
+        controls[i] = row
+    end
+    local prev = button(picker, "Previous", 75, 22, 13, -269, function() page = page - 1; refresh() end)
+    local nextPage = button(picker, "Next", 75, 22, 276, -269, function() page = page + 1; refresh() end)
+
+    local indicator = picker:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    indicator:SetPoint("TOP", 0, -276)
+    local hint = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    hint:SetPoint("TOPLEFT", 14, -300)
+    local function clearEdit()
+        editKey, removeKey = nil, nil
+        manual:SetText("")
+    end
+    local save = button(picker, "Add", 63, 22, 221, -317, function()
+        local ok, message = book:save(manual:GetText(), editKey)
+        if not ok then ns.Report(message); return end
+        clearEdit()
+        selectedGroup, page = "Saved", 1
+        refresh()
+    end)
+    local remove = button(picker, "Remove", 66, 22, 285, -317, function()
+        if not editKey then return end
+        if removeKey ~= editKey then removeKey = editKey; refresh(); return end
+        book:remove(editKey)
+        clearEdit()
+        refresh()
+    end)
+    button(picker, "New saved address", 124, 20, 13, -343, function() clearEdit(); refresh(); manual:SetFocus() end)
+
+    refresh = function()
+        local entries = book:rows(guild, friends, selectedGroup, search:GetText())
+        local pages = math.max(1, math.ceil(#entries / pageSize))
+        page = math.max(1, math.min(pages, page))
+        for i, tab in ipairs(tabs) do
+            tab:SetEnabled((ns.groups[i - 1] or "All") ~= (selectedGroup or "All"))
+        end
+        for i, row in ipairs(controls) do
+            local entry = entries[(page - 1) * pageSize + i]
+            row.entry = entry
+            if entry then
+                row:SetText(entry.full .. "  (" .. entry.tags .. ")")
+                row:Show()
+            else
+                row:Hide()
+            end
+        end
+        prev:SetEnabled(page > 1)
+        nextPage:SetEnabled(page < pages)
+        indicator:SetText(("%d / %d"):format(page, pages))
+        if selectedGroup == "Guild" and not guild then
+            status:SetText("Guild roster unavailable or not loaded.")
+        elseif selectedGroup == "Friends" and not friends then
+            status:SetText("Friends list unavailable or not loaded.")
+        elseif #entries == 0 then
+            status:SetText("No matching addresses.")
+        else
+            status:SetText(("%d matching address%s"):format(#entries, #entries == 1 and "" or "es"))
+        end
+        hint:SetText(editKey and "Editing saved address" or "Save a character name or Name-Realm")
+        save:SetText(editKey and "Rename" or "Add")
+        remove:SetText(removeKey and "Confirm" or "Remove")
+        remove:SetEnabled(editKey ~= nil)
+    end
+    search:SetScript("OnTextChanged", function() page = 1; refresh() end)
+    picker:HookScript("OnHide", function() search:ClearFocus(); manual:ClearFocus(); clearEdit() end)
+    picker:Hide()
+
+    picker.position = function()
+        picker:ClearAllPoints()
+        local edge = panel:GetRight()
+        local panelRatio = panel:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        if edge and (edge + picker:GetWidth() + 8) * panelRatio <= UIParent:GetWidth() then
+            picker:SetPoint("TOPLEFT", panel, "TOPRIGHT", 6, 0)
+        else
+            picker:SetPoint("TOPLEFT", MailFrame, "BOTTOMLEFT", 0, -6)
+        end
+    end
+end
+
+function ns.createBook(panel)
+    button(panel, "Address book", 114, 23, 9, -247, function()
+        if not ns.SendTab() then return end
+        if picker and picker:IsShown() then ns.hideBook(); return end
+        init()
+        remember()
+        if not picker then build(panel) end
+        if call(IsInGuild) and C_GuildInfo then call(C_GuildInfo.GuildRoster) end
+        if C_FriendList then call(C_FriendList.ShowFriends) end
+        collect()
+        picker.position()
+        picker:Show()
+        refresh()
+    end)
+end
