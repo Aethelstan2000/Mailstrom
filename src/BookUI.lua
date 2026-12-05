@@ -135,12 +135,16 @@ local function build(panel)
                 ns.Report("The client recipient field is unavailable.")
                 return
             end
-            field:SetText(row.address)
-            local after = ns.Readable(field:GetText())
-            if after ~= row.address then
-                if ns.SendTab() then field:SetText(previous) end
-                ns.Report("The client did not accept the exact address. Please enter and verify it manually.")
+            local written = pcall(field.SetText, field, row.address)
+            if written and call(field.GetText, field) == row.address then return end
+            if ns.SendTab() then
+                pcall(field.SetText, field, previous)
+                if call(field.GetText, field) == previous then
+                    ns.Report("The exact address was not accepted. The previous To text was restored.")
+                    return
+                end
             end
+            ns.Report("The client did not accept the exact address. Check To before sending.")
         end
     end
 

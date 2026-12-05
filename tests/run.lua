@@ -308,7 +308,8 @@ test("source order cannot pick a different spelling or promote a bare alt", func
         {"Ana Light", "Ana Light-OtherRealm", "ANA LIGHT-Home", "Ana Light-Other Realm"},
         {"Ana Light-Other Realm", "ANA LIGHT-Home", "Ana Light-OtherRealm", "Ana Light"},
     }) do
-        local rows=book:rows(guild,{"Ana Light-Home","Ana Light-Other Realm"})
+        local friends={"Ana Light-Home","Ana Light-Other Realm"}
+        local rows=book:rows(guild,friends)
         eq(#rows,7)
         local found={}
         for _, row in ipairs(rows) do
@@ -326,6 +327,15 @@ test("source order cannot pick a different spelling or promote a bare alt", func
         eq(found["Ana Light-OtherRealm"].tags,"Guild")
         eq(found["ANA LIGHT-Home"].tags,"Guild")
         eq(found["Ana Light-Home"].tags,"Friends")
+        local function destinations(records)
+            local output={}
+            for _, row in ipairs(records) do
+                output[#output+1]=row.address .. (row.blocked and ":blocked" or ":allowed")
+            end
+            table.sort(output)
+            return table.concat(output,"|")
+        end
+        eq(destinations(book:rows(friends,guild)),destinations(rows))
         local onlyAlt=book:rows(guild,{"Ana Light-Home"},"Alts")
         eq(#onlyAlt,2)
         for _, row in ipairs(onlyAlt) do assert(row.blocked);eq(row.address,"Ana Light") end

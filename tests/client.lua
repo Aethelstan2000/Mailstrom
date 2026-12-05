@@ -154,7 +154,18 @@ eq(picks,1)
 C_Mail={IsCommandPending=function() error("unavailable") end}
 click("Cloth")
 eq(picks,1)
+local secretPending={}
+issecretvalue=function(v) return v==secretPending end
+C_Mail={IsCommandPending=function() return secretPending end}
+click("Cloth")
+eq(picks,1)
+issecretvalue=nil
 C_Mail=documentedMail
+local hasItem=HasSendMailItem
+HasSendMailItem=function() return nil end
+click("Cloth")
+eq(picks,1)
+HasSendMailItem=hasItem
 SendMailSubjectEditBox:SetText("")
 
 eq(find("Cloth").parent.parent,MailFrame)
@@ -239,6 +250,12 @@ function SendMailNameEditBox:SetText(value)
 end
 click("Friend Elf-Outside  (Guild, Friends)")
 eq(SendMailNameEditBox:GetText(),"Original") -- Native edit-box rewrite must not stick.
+function SendMailNameEditBox:SetText(value)
+    if value=="Friend Elf-Outside" then setTo(self,"Partial");error("editbox unavailable") end
+    setTo(self,value)
+end
+click("Friend Elf-Outside  (Guild, Friends)")
+eq(SendMailNameEditBox:GetText(),"Original")
 SendMailNameEditBox.SetText=setTo
 eq(SendMailSubjectEditBox:GetText(),"Cloth materials")
 eq(SendMailBodyEditBox:GetText(),"Do not change")

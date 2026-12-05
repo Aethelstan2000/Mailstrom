@@ -1,4 +1,4 @@
-# Mailstrom 0.2.1
+# Mailstrom 0.2.2
 
 Mailstrom helps attach crafting materials in World of Warcraft: Forever. It
 never sends mail. You review the draft and click Blizzard's **Send** button.
@@ -21,7 +21,9 @@ the WoW Forever client still needs to be tested.
    Bars, Leather, Enchanting or Gems. The addon attempts whole stacks in bag
    order, leaving previous attachments in place. The button continues within
    the same click only while each move is confirmed immediately. If confirmation
-   is delayed, wait for the result and click again. An existing subject is preserved.
+   is delayed, wait for the result and click again. If the mail-busy API is
+   unavailable, the addon can attempt one stack per click when Blizzard's
+   native mail lock is readable and clear. An existing subject is preserved.
 4. Open **Address book** for All, Alts, Guild, Friends and Saved. Search by
    character or realm. Click a row to fill **To** only. To add a Saved entry, type
    a name (or `Name-Realm`) and click **Add**. Select a Saved row to rename it
@@ -29,8 +31,9 @@ the WoW Forever client still needs to be tested.
 
 Alts are remembered after you log into each character, and Saved entries stay
 on this WoW installation's account-wide SavedVariables. Names without a realm
-are labelled as such, never silently assigned your realm. If multiple entries
-share a name, an unqualified entry will not fill **To**. Older v0.2.0 Saved
+stay unqualified even when the client separately reports an alt's realm.
+Only identical, explicitly qualified address text is grouped. If multiple
+entries share a name, an unqualified entry will not fill **To**. Older v0.2.0 Saved
 entries need to be confirmed in the Saved tab before use; log into an older
 alt again to record its current address. Guild and character
 friends are read live, not saved permanently. Battle.net friends and account

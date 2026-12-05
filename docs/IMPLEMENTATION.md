@@ -55,17 +55,24 @@ update a still-eligible subject; they never pick up or attach an item.
 
 ## Follow-up: addressing without guessing a realm
 
-A roster's bare name and a bare Saved value are **unknown**, even when the
-local player's realm is known. Only an explicit suffix or realm attached to
-a directly observed player identity qualifies the key. Mailstrom preserves
-all unknown roster rows separately, including duplicates within one source.
-An ambiguous bare row cannot fill To; its ambiguity is evaluated across all
-sources before any group filter or search. It still appears with a label
-so the player can find and correct it. An unambiguous bare address uses only
-the exact bare name, without asserting Blizzard's routing. A realm-qualified
-selection uses the original supplied address; case/realm spacing normalisation
-is used only for matching. Qualified rows preserve source labels and
-provenance, and prefer the exact manually saved address when present.
+A bare roster name or manually saved name has an **unknown** realm.
+The realm returned separately by the client for a logged-in alt is
+**verified metadata**, not part of the outgoing text. A split v0.2.1
+alt record has an **inferred** realm hint and uses its original bare
+name. An **explicitly qualified** source value remains exactly qualified
+as supplied. Outer whitespace is trimmed, but case, internal spaces
+and the original suffix are not rewritten.
+
+Mailstrom groups only qualified records whose outgoing strings match
+exactly. Case/spacing variants may therefore remain visible separately;
+source order can no longer choose a different destination spelling.
+Bare records never merge across sources and cannot fill To if any
+other entry has the same name, even if the active group or search
+hides the conflict. An unambiguous bare selection writes the bare
+name, without asserting Blizzard's routing. The address-book tooltip
+shows the outgoing text, and the edit box is read back after selection.
+A synchronous rewrite, truncation or error prompts an attempt to
+restore the prior text, followed by a warning if it cannot be verified.
 
 The player's name and optional realm come from
 [`UnitFullName("player")`](https://github.com/Gethe/wow-ui-source/blob/e52e9b10ac9a55e7e3a7956f407da0872bf8a922/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua)
@@ -80,14 +87,24 @@ older alt again to record a fresh entry.
 
 ## Follow-up: batching and cursor compromise
 
-The exported [Forever mail UI](https://github.com/Gethe/wow-ui-source/blob/e52e9b10ac9a55e7e3a7956f407da0872bf8a922/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua)
-uses an explicit slot in the native click path and handles asynchronous mail
-updates and an unrefundable-item lock. The generated
-[`C_Mail` documentation](https://github.com/Gethe/wow-ui-source/blob/e52e9b10ac9a55e7e3a7956f407da0872bf8a922/Interface/AddOns/Blizzard_APIDocumentationGenerated/MailInfoDocumentation.lua)
-lists `IsCommandPending()` and the mail update/lock events. These sources
-establish call shapes and busy states, not that a third-party addon has
-permission to perform several protected operations on one hardware click.
-No real-client timing or cursor recovery was observed in this review.
+For the final review, the [Blizzard Forever 1.60.1.71139 export](https://github.com/reckhou/WoWBlzCode/tree/c384ab0c656353c42008f9189aafe9dfe1fcfd44/Forever)
+was checked against the previous export.
+
+| API / behaviour | What the actual Forever export establishes |
+| --- | --- |
+| [`C_Mail.IsCommandPending()`](https://github.com/reckhou/WoWBlzCode/blob/c384ab0c656353c42008f9189aafe9dfe1fcfd44/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/MailInfoDocumentation.lua#L60) | Exists, no arguments, non-nil boolean. Its declaration does not promise that every local attachment transition is covered. A true, unreadable, non-boolean or throwing result stops an addon attempt. |
+| [`PickupContainerItem` and container reads](https://github.com/reckhou/WoWBlzCode/blob/c384ab0c656353c42008f9189aafe9dfe1fcfd44/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_APIDocumentationGenerated/ContainerDocumentation.lua#L420) | Two arguments (bag index and slot), no success return; signature lists `AllowedWhenUntainted` for secret arguments. The documented bag reads return slot counts and structured item state. This does not certify addon-facing protection, taint or timing for repeated calls. |
+| [Native slot transport and mail lock](https://github.com/reckhou/WoWBlzCode/blob/c384ab0c656353c42008f9189aafe9dfe1fcfd44/Forever/BlizzardInterfaceCode/Interface/AddOns/Blizzard_MailFrame/MailFrame.lua#L1290) | Native code uses `HasSendMailItem(i)`, `GetSendMailItem(i)` (name, ID, texture, count, quality), a 12-slot global limit, and `ClickSendMailItemButton(index, false)` for a normal click. It uses the lock frame for `MAIL_LOCK_SEND_ITEMS` and unlock events. The native call sites do not document every return variant or prove those operations are allowed to addons on all builds. |
+| Cursor and optional mail link | The [Blizzard container UI](https://github.com/Gethe/wow-ui-source/blob/e52e9b10ac9a55e7e3a7956f407da0872bf8a922/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/ContainerFrame.lua) uses the global `GetCursorInfo`. Exact item ID/link results on this path still need a live check. The outgoing link getter is optional; readable slot occupancy, ID and count are mandatory. Anything other than a readable occupancy boolean is treated as unknown, not empty. |
+
+If the pending function is **absent**, a readable, hidden native lock
+allows only one guarded attempt per user click. If both the pending
+function and reliable native lock state are absent, attachment buttons
+refuse the move; the address book and manual Blizzard mailbox are not
+disabled. There is no protection workaround. Whether the normal addon
+button can perform one or several permitted pickup/drop sequences,
+and exactly when the busy flag and lock change, still requires a real
+Forever client. No real-client timing or cursor recovery has been observed.
 
 Within the single hardware click, continue in bag/slot order only after the
 previous draft change is confirmed via the exact new slot and count, an empty
@@ -108,13 +125,16 @@ a failed second move keeps the first one; there is no rollback claim.
 
 ## Material catalogue and reproducible audit
 
-Runtime classification uses **279** reviewed IDs, with class/subclass checks.
-The human-maintained [materials.csv](materials.csv) contains 287 rows because
+Runtime classification uses **285** reviewed IDs, with class/subclass checks.
+The human-maintained [materials.csv](materials.csv) contains 293 rows because
 some herbs are documented Cooking inputs too. Every row was checked against
 Forever **1.60.1.71139**, with its exact item name, class/subclass, ordinary
 binding and named recipe evidence. The audit checks that Cooking entries are
 positive recipe inputs and not Cooking outputs, and that the Gems entries have
-no socket-gem metadata. Neither the audit nor the addon infers eligibility
+no socket-gem metadata. The audit accounts for all 113 distinct
+Cooking recipe inputs: 98 approved and 15 explicitly documented
+[holdouts](Cooking-holdouts.csv), including two spell inputs without
+an ItemSparse record. Neither the audit nor the addon infers eligibility
 from an English display name or accepts a broad subclass.
 
 Source exports: [Item](https://wago.tools/db2/Item/csv?build=1.60.1.71139),
@@ -135,8 +155,29 @@ These are game-data checks, not play or mail verification.
 | Ore | Raw mined ore/minerals rather than stone, flux or new metal parts. Added **Torbernite (248820)**, a [mined reagent](https://www.wowhead.com/forever/item=248820/torbernite) in miscellaneous trade goods. Kept recipe-backed Dark Iron Ore **11370**, held out the same-name **11099** with no recipe evidence. |
 | Bars | Metal bars and ingots, including processed recipe materials and smelted Elementium Bar; not ore, grinding stones or fabricated metal parts. |
 | Leather | Raw/cured hides, leather, scales and comparable ingredient stock. Kept Scale of Onyxia; held out **Refined Scale of Onyxia (17967)** because the audit found a creation spell, not a supported downstream recipe. Feathers, salts and finished armour kits are not leather stock. |
-| Enchanting | Supported dusts, essences, shards and crystals, including Mote of Magic. No rods, oils, disenchantable effigies or pendants, or Luminous Residue: the latter is linked to enchanting quests but does not have a supported enchant-recipe use in the snapshot. |
+| Enchanting | Supported dusts, essences, shards and crystals, including Mote of Magic. Six Elemental-subclass essences are now included only because the extracted recipe graph shows direct Enchanting use. Other elemental trade goods do not inherit the rule. No rods, oils, disenchantable effigies or pendants, or Luminous Residue: the latter is linked to enchanting quests but does not have a supported enchant-recipe use in the snapshot. |
 | Gems | Raw stones and pearls, not socketables, jewellery, generic miscellaneous goods or unconfirmed quest-class gems. Added **Blue Pearl (4611)**, a Flash Bomb ingredient, and **Fel Crystal (248819)**, a [mined crystal](https://www.wowhead.com/forever/item=248819/fel-crystal) with two enchant recipes and a transmutation use. Classified Torbernite as ore, not a gemstone. |
+
+### Strength and limits of the evidence
+
+- **Extracted data:** ID, name, class/subclass and ordinary database binding
+  checked for every accepted row. Socket fields are also checked for Gems.
+  Database binding says nothing about whether a particular stack is locked,
+  refundable, bound after purchase or accepted by the live mail service.
+- **Recipe relationships:** every accepted row has a recorded input or output
+  in the extracted graph. Cooking and unusual Enchanting entries must have
+  a direct use in their respective profession; a generic crafting relationship
+  does not qualify an item for those buttons. For example Elementium Bar has
+  a smelting output at spell 22967, even though it has no downstream input in
+  this flat recipe extract.
+- **Indirect role evidence:** the dataset does not encode “natural uncut
+  stone”, “ore vein yield”, or every availability rule. For Torbernite and
+  Fel Crystal the cited mining records supplement class, recipe and socket
+  fields. For ordinary raw gems/pearls the source item form and crafting use
+  support the reviewed classification, not a claim about live looting.
+- **In-game verification:** no row was personally verified in game. The
+  [manual checklist](TESTING.md) tests stack-level mailability, distinct
+  lookalikes and recently-added materials; uncertain values stay excluded.
 
 Important candidates to retest on newer/live builds include **Raw Plated
 Armorfish (13890)** and **Dig Rat (5051)**, real Cooking inputs that have
