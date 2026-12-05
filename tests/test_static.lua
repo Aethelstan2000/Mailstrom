@@ -52,10 +52,10 @@ return function(H)
         end
     end)
 
-    H.add("TOC targets Forever interface 16001 and version 0.2.0", function()
+    H.add("TOC targets Forever interface 16001 and version 0.3.0", function()
         local text = ReadFile("Mailstrom.toc")
         H.truthy(text:find("## Interface: 16001", 1, true), "interface")
-        H.truthy(text:find("## Version: 0.2.0", 1, true), "version")
+        H.truthy(text:find("## Version: 0.3.0", 1, true), "version")
         H.truthy(text:find("## Author: Aethelstan Eluneweald of The Iceni", 1, true), "author")
     end)
 end

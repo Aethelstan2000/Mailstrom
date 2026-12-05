@@ -94,6 +94,7 @@ return function(H)
         -- Re-load fresh so module state (pending) starts clean for each test.
         local ns = H.loadAddon({
             "Core.lua", "Classification.lua", "Selection.lua", "Attach.lua", "Subject.lua",
+            "AddressBook.lua", "AddressBookSources.lua", "AddressBookUI.lua",
             "Commands.lua", "Panel.lua", "Mailstrom.lua",
         })
         return ns
