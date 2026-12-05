@@ -15,9 +15,10 @@ All notable changes to Mailstrom are recorded here. Versions follow semantic ver
   status message.
 - Friends: friends from the friends list, including offline friends, refreshed on `FRIENDLIST_UPDATE`.
 - Saved: add, rename (Edit, then Save) and delete your own recipients. Stored account-wide.
-- Duplicate handling: a character appearing in several sources is shown once, under its first section,
-  with all of its source labels. A realm-less friend takes the realm of a matching alt when one exists.
-  A realm is never invented.
+- Duplicate handling: entries are identified by their exact address (name plus realm). Sources that
+  give the identical address are shown once, under their first section, with all of their labels.
+  A realm-less name is never substituted for a realm-qualified one, and a missing realm is shown as
+  "(realm not given)" rather than filled in (issue #6).
 - Alphabetical sorting within each section and a case-insensitive search by name or realm.
 - Automated tests for address merging, realm handling, sorting, search, Saved persistence and empty sources
   (`tests/test_address_book.lua`).

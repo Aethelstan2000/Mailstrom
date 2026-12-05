@@ -76,7 +76,8 @@ Open with the **Recipients** button under the eight material buttons (Send Mail 
 | AT-22 | Change a friend online/offline; open the popup. | Friends shown with (offline) where applicable; saved list unchanged. | NOT RUN |
 | AT-23 | Add, rename and delete a Saved entry; `/reload`; reopen. | Saved entries persist. | NOT RUN |
 | AT-24 | Log a character in on another realm. | Alts entry shows `Name-Realm` (no spaces in realm). | NOT RUN |
-| AT-25 | Same character in alts and guild. | Appears once with labels "Alts, Guild". | NOT RUN |
+| AT-25 | Same exact address in alts and guild (for example `Thrall-Silvermoon`). | Appears once with labels "Alts, Guild". | NOT RUN |
+| AT-25b | Same name without a realm in guild, and `Name-Realm` in alts. | Two entries. The realm-less entry shows "(realm not given)" and is never replaced by the realm-qualified address (issue #6). | NOT RUN |
 | AT-26 | Type in the search box; check alphabetical order. | Matching entries only; alphabetical within each section. | NOT RUN |
 | AT-27 | Select a recipient with an existing subject, body and attachments. | Only the To field changes. | NOT RUN |
 
