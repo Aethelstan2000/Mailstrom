@@ -1,4 +1,4 @@
-Mailstrom 0.2.0 for World of Warcraft: Forever (interface 16001)
+Mailstrom 0.2.1 for World of Warcraft: Forever (interface 16001)
 Aethelstan Eluneweald of The Iceni
 
 Install so AddOns/Mailstrom/Mailstrom.toc and AddOns/Mailstrom/src/ exist.

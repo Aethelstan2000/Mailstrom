@@ -1,4 +1,4 @@
-# Mailstrom 0.2.0
+# Mailstrom 0.2.1
 
 Mailstrom helps attach crafting materials in World of Warcraft: Forever. It
 never sends mail. You review the draft and click Blizzard's **Send** button.
@@ -19,15 +19,20 @@ the WoW Forever client still needs to be tested.
    `/dump select(4, GetBuildInfo())` and report the result.
 3. Open a mailbox, select **Send Mail**, and click Cloth, Herbs, Cooking, Ore,
    Bars, Leather, Enchanting or Gems. The addon attempts whole stacks in bag
-   order, leaving previous attachments in place. If a move is confirmed later,
-   click the category again to continue. An existing subject is preserved.
+   order, leaving previous attachments in place. The button continues within
+   the same click only while each move is confirmed immediately. If confirmation
+   is delayed, wait for the result and click again. An existing subject is preserved.
 4. Open **Address book** for All, Alts, Guild, Friends and Saved. Search by
    character or realm. Click a row to fill **To** only. To add a Saved entry, type
    a name (or `Name-Realm`) and click **Add**. Select a Saved row to rename it
    or use **Remove** then **Confirm**. Use **New saved address** to start afresh.
 
 Alts are remembered after you log into each character, and Saved entries stay
-on this WoW installation's account-wide SavedVariables. Guild and character
+on this WoW installation's account-wide SavedVariables. Names without a realm
+are labelled as such, never silently assigned your realm. If multiple entries
+share a name, an unqualified entry will not fill **To**. Older v0.2.0 Saved
+entries need to be confirmed in the Saved tab before use; log into an older
+alt again to record its current address. Guild and character
 friends are read live, not saved permanently. Battle.net friends and account
 discovery outside the game are not used. A listed address is not a guarantee
 that the game will allow mail to that character.
@@ -39,6 +44,7 @@ Run `./tools/test.sh` from the repository (Lua 5.1 plus Python 3). See the
 unverified live-client cases. See [development and data notes](docs/IMPLEMENTATION.md)
 for why some materials are deliberately skipped, especially after game updates.
 
-If Blizzard blocks a move or one lasts longer than the confirmation window,
-the addon stops. Check the draft and cursor before continuing; do not assume
-an unconfirmed attachment succeeded or was rolled back.
+If Blizzard blocks a move, the addon stops. If it leaves a stack on the
+cursor, put it into a free bag slot yourself before retrying. Mailstrom does
+not clear or return held items automatically. Check the draft before continuing:
+an unconfirmed attachment is neither a verified success nor a verified rollback.
