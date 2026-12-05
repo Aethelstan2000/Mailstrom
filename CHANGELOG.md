@@ -2,6 +2,15 @@
 
 All notable changes to Mailstrom are recorded here. Versions follow semantic versioning.
 
+## 0.2.0 — Subject autofill (unreleased, not verified in-client)
+
+### Added
+- When a category attachment is confirmed and the subject is blank or whitespace-only, the subject is
+  set to `<Category> materials` (Herbs becomes `Herbs`). Implemented in `Subject.lua`.
+- The subject is never changed when nothing was attached, and never overwrites player text.
+- Automated tests for the subject rules and the confirmed-result hook (`tests/test_subject.lua`).
+
+
 ## 0.1.1 — Attachment engine (unreleased, not verified in-client)
 
 ### Changed

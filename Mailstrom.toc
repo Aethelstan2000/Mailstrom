@@ -2,12 +2,13 @@
 ## Title: Mailstrom
 ## Notes: Quick attachment of trade skill materials to outgoing mail.
 ## Author: Aethelstan Eluneweald of The Iceni
-## Version: 0.1.1
+## Version: 0.2.0
 
 Core.lua
 Classification.lua
 Selection.lua
 Attach.lua
+Subject.lua
 Commands.lua
 Panel.lua
 Mailstrom.lua

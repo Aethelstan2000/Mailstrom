@@ -6,6 +6,7 @@ local suites = {
     "tests/test_classification.lua",
     "tests/test_selection.lua",
     "tests/test_attach.lua",
+    "tests/test_subject.lua",
     "tests/test_static.lua",
 }
 for _, suite in ipairs(suites) do
