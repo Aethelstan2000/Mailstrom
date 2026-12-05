@@ -49,6 +49,20 @@ test("strict classification fixtures for all eight categories", function()
     for _, row in ipairs(fixtures) do eq(ns.Classify(row[1], row[2], row[3], row[4]), row[5]) end
 end)
 
+test("audited special materials accept ingredients, not same-name or incidental products", function()
+    for _, case in ipairs({
+        {"cooking",159,0,5,true}, {"cooking",4536,0,5,true}, {"cooking",1179,0,5,true},
+        {"cooking",1205,0,5,false}, {"cooking",4608,0,5,false}, {"cooking",6888,0,5,false},
+        {"cooking",273295,7,8,false}, {"cooking",13890,12,0,false},
+        {"gems",4611,7,11,true}, {"gems",248819,7,11,true}, {"gems",248819,3,0,false},
+        {"gems",248820,7,11,false}, {"gems",11754,12,0,false}, {"gems",20475,0,8,false},
+        {"ore",248820,7,11,true}, {"ore",248820,7,7,false},
+        {"ore",11370,7,7,true}, {"ore",11099,7,7,false}, {"bars",17771,7,7,true},
+        {"leather",15410,7,6,true}, {"leather",17967,7,6,false},
+        {"enchanting",247884,7,12,false}, {"enchanting",247883,7,12,false},
+    }) do eq(ns.Classify(case[1],case[2],case[3],case[4]),case[5]) end
+end)
+
 local function item(id, count, changes)
     local i = { id=id, name="Item" .. id, count=count, link="item:" .. id .. ":0",
         locked=false, bound=false, loot=false }
