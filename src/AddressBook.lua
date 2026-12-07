@@ -44,6 +44,7 @@ end
 function ns.NewBook(storage)
     local self = { storage = storage }
 
+    -- Forever supplies First Surname as the actual mail address, not Name-Realm.
     function self:remember(name, realm, guid)
         local own = ns.Address(name, realm, "verified")
         if not own then return end
@@ -88,8 +89,11 @@ function ns.NewBook(storage)
             end
             -- A row's destination is immutable. Even realm-qualified
             -- spelling variants do not collapse into somebody else's text.
-            -- Bare observations never identify another source's contact.
-            local exact = entry.qualified and entry.address or nil
+            -- Forever mail uses a complete "First Surname" name. Identical
+            -- complete addresses can be grouped without changing the To text.
+            -- A single first name is incomplete and must never be promoted.
+            local completeBare = not entry.qualified and entry.address:find(" ", 1, true) ~= nil
+            local exact = (entry.qualified or completeBare) and entry.address or nil
             local row = exact and byKey[exact]
             if not row then
                 row = { key = exact and ("exact:" .. exact) or (source .. ":" .. tostring(recordKey)),
@@ -114,13 +118,18 @@ function ns.NewBook(storage)
         local knownLocal = {}
         for key, value in pairs(self.storage.alts) do
             if type(value) == "table" then
-                local entry = ns.Address(value.address, value.realm, "verified")
-                -- 0.2.1 stored components and synthesised their destination.
-                -- Keep the observed name; don't re-create that suffix.
-                if not entry and not value.address then entry = ns.Address(value.name, value.realm) end
+                local observed = value.address or value.name
+                -- Older Forever builds of Mailstrom incorrectly treated the
+                -- second UnitFullName return (surname) as a realm. Recover the
+                -- full native mail name only for this known old alt record form.
+                if type(observed) == "string" and not observed:find(" ", 1, true)
+                    and not observed:find("-", 1, true) and type(value.realm) == "string"
+                    and value.realm ~= "" then
+                    observed = observed .. " " .. value.realm
+                end
+                local entry = ns.Address(observed)
                 add(entry, "Alts", key)
-                if value.address and entry and not entry.qualified and entry.realmOrigin == "verified"
-                    and self.own and self.own.realm and fold(entry.realm) == fold(self.own.realm) then
+                if entry and self.own and entry.address == self.own.address then
                     knownLocal[entry.address] = (knownLocal[entry.address] or 0) + 1
                 end
             else
@@ -141,11 +150,10 @@ function ns.NewBook(storage)
         end
         for i, item in ipairs(liveAlts or {}) do
             local entry = item.entry
-            local ownLocal = item.sameRealm and self.own and self.own.nameKey == entry.nameKey
-                and (not entry.qualified or (self.own.key and entry.key == self.own.key))
+            local ownLocal = self.own and entry.address == self.own.address
             -- Suppress a redundant suggestion only with exact text and two
             -- corroborating same-realm observations. Never synthesize a suffix.
-            local alreadyKnown = item.sameRealm and not entry.qualified
+            local alreadyKnown = not entry.qualified
                 and knownLocal[entry.address] == 1 and liveBare[entry.address] == 1
             if not ownLocal and not alreadyKnown then
                 add(entry, "Alts", "blizzard:" .. i, nil, true)
@@ -169,9 +177,10 @@ function ns.NewBook(storage)
             if row.legacy then
                 row.blocked = row.savedKey and "Confirm this older saved address before using it."
                     or "Log into this alt again to record its current address."
-            elseif not row.qualified and (nameCounts[row.nameKey] > 1
-                or (self.own and self.own.nameKey == row.nameKey)) then
-                row.blocked = "More than one contact has this name. Choose a realm-qualified entry."
+            elseif not row.qualified and not row.address:find(" ", 1, true) then
+                row.blocked = "This contact has no surname. Choose a complete First Surname name."
+            elseif not row.qualified and nameCounts[row.nameKey] > 1 then
+                row.blocked = "More than one contact has this name. Choose the exact full name."
             end
             if (not group or row.sources[group]) and fold(row.previousAddress or row.address):find(needle, 1, true) then
                 local tags = {}
