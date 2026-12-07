@@ -1,4 +1,4 @@
-# Mailstrom 0.2.4
+# Mailstrom 0.2.5
 
 Mailstrom helps attach crafting materials in World of Warcraft: Forever. It
 never sends mail. You review the draft and click Blizzard's **Send** button.
@@ -34,8 +34,11 @@ start of its name in **Find address**. Blizzard suggestions are marked and
 are not saved; results can be limited. Logged-in alts and Saved entries
 remain in this WoW installation's account-wide SavedVariables. Names without a realm
 stay unqualified even when the client separately reports an alt's realm.
-Only identical, explicitly qualified address text is grouped. If multiple
-entries share a name, an unqualified entry will not fill **To**. Older v0.2.0 Saved
+Identical complete First Surname addresses are grouped without rewriting the
+recipient text. Incomplete first-name-only contacts are blocked; genuinely
+ambiguous entries remain blocked. Forever reports the surname as the second
+return of UnitFullName, not a realm. Previously recorded alts can recover
+that surname from their saved records. Older v0.2.0 Saved
 entries need to be confirmed in the Saved tab before use; log into an older
 alt again to record its current address. Guild and character
 friends are read live, not saved permanently. Battle.net friends and account

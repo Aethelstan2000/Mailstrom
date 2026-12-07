@@ -2,7 +2,7 @@
 ## Title: Mailstrom
 ## Notes: Whole-stack material attachments and a recipient address book for WoW Forever.
 ## Author: Aethelstan Eluneweald of The Iceni
-## Version: 0.2.4
+## Version: 0.2.5
 ## SavedVariables: MailstromDB
 
 src/MaterialsData.lua

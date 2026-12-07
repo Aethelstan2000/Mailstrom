@@ -59,10 +59,19 @@ end
 
 local function remember()
     if not book then return end
-    local name, realm = call(UnitFullName, "player")
-    -- Only a realm returned for this unit can qualify it. A generic realm
-    -- lookup may be blank or identify the current layer on Forever.
-    if name then book:remember(name, realm, call(UnitGUID, "player")) end
+    -- On Forever UnitFullName returns FIRST NAME, SURNAME (not realm).
+    -- GetUnitName with showServerName returns the complete native name.
+    local full = call(GetUnitName, "player", true)
+    if type(full) ~= "string" or not full:find(" ", 1, true) then
+        local first, surname = call(UnitFullName, "player")
+        if type(first) == "string" and type(surname) == "string" and surname ~= "" then
+            full = first .. " " .. surname
+        else
+            -- An incomplete first name is not safe to store as a mail address.
+            return
+        end
+    end
+    book:remember(full, nil, call(UnitGUID, "player"))
 end
 
 local function roster(countFn, nameFn, max)
