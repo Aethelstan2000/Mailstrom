@@ -69,7 +69,8 @@ NUM_BAG_SLOTS=4
 DEFAULT_CHAT_FRAME={AddMessage=function(_,text) messages[#messages+1]=text end}
 C_Timer={After=function(_, fn) timers[#timers+1]=fn end}
 InCombatLockdown=function() return false end
-UnitFullName=function() return "Bweep Cat","Home" end
+UnitFullName=function() return "Bweep","Cat" end
+GetUnitName=function() return "Bweep Cat" end
 IsInGuild=function() return true end
 GetNumGuildMembers=function() return 2 end
 GetGuildRosterInfo=function(i) return ({"Friend Elf","Friend Elf-Outside"})[i] end
@@ -403,7 +404,7 @@ eq(find("Bweep Cat  (Alts; realm unknown; Blizzard)"),nil)
 eq(find("Guild Impostor  (Alts; realm unknown; Blizzard)"),nil)
 click("Spangle Fangle  (Alts; realm unknown; Blizzard)")
 eq(SendMailNameEditBox:GetText(),"Spangle Fangle")
-eq(next(MailstromDB.alts,"qualified:bweep cat-home"),nil)
+eq(next(MailstromDB.alts,"observed:bweep cat"),nil)
 local search
 for _, frame in ipairs(frames) do
     if frame.kind=="EditBox" and frame.width==238 and frame:IsVisible() then search=frame end
@@ -439,6 +440,7 @@ search:SetText("Missing")
 eq(find("Fallback Alt-Outside  (Alts; Blizzard)"),nil)
 eq(SendMailNameEditBox:GetText(),"Fallback Alt-Outside")
 MailFrame:Hide();eq(find("Cloth"),nil)
-assert(MailstromDB.alts["qualified:bweep cat-home"])
+assert(MailstromDB.alts["observed:bweep cat"])
+eq(MailstromDB.alts["observed:bweep cat"].address,"Bweep Cat")
 assert(drops>=4)
 print("Integrated client double passed: TOC, native batches, cursor fallback, fields, live contacts and Blizzard alt lookup")
