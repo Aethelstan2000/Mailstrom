@@ -412,9 +412,9 @@ end
 assert(search)
 search:SetText("Spangle F")
 eq(lookups,2);eq(SendMailNameEditBox:GetText(),"Spangle Fangle")
-click("Spangle Fangle  (Alts; realm unknown; Blizzard)") -- ambiguous bare result
+-- A different qualified address must not block an exact complete Forever name.
+click("Spangle Fangle  (Alts; realm unknown; Blizzard)")
 eq(SendMailNameEditBox:GetText(),"Spangle Fangle")
-assert(messages[#messages]:find("More than one contact",1,true))
 click("Spangle Fangle-Other  (Alts; Blizzard)")
 eq(SendMailNameEditBox:GetText(),"Spangle Fangle-Other")
 search:SetText("Él")
