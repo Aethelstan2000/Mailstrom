@@ -1,4 +1,4 @@
-# Mailstrom 0.2.4 verification
+# Mailstrom 0.2.5 verification
 
 ## Offline checks executed
 
@@ -22,6 +22,16 @@ a missing native lock; and restoring To after the mock rewrites or rejects it.
 The separate `python3 tools/audit_materials.py /path/to/exports` check passed
 for all 293 classification rows against Forever 1.60.1.71139. The tests do not connect to WoW or send mail.
 No attempt was made to infer physical client results from the mock.
+
+## Issue #12: full-name regression (not yet tested in-client)
+
+Check an alt named `Spangle Fangle` appearing in both remembered alts and
+Blizzard account suggestions. Clicking must fill `Spangle Fangle` exactly, not
+`Spangle` or `Spangle-Fangle`. Log into the alt then a second character and
+repeat. The logged-in character must not appear among its own alts. An
+identical guild record should not make a complete alt name unselectable.
+Incomplete first-name-only entries must remain blocked. Check manually typed
+qualified names separately, and verify the To field before sending.
 
 ## Required Forever client checklist
 
