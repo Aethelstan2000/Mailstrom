@@ -299,84 +299,49 @@ test("qualified records merge only when the outgoing spelling is identical", fun
     eq(#b:rows({"Ana Light-Other"},nil,"Guild","OTHER"),1)
 end)
 
-test("source order cannot pick a different spelling or promote a bare alt", function()
-    local book=ns.NewBook({alts={legacy={name="Ana Light",realm="Other Realm"}},saved={}})
-    book:remember("Ana Light","Home","Player-1")
-    book:remember("Current Character","Home","Player-2")
-    assert(book:save("Ana Light-Other Realm"))
-    for _, guild in ipairs({
-        {"Ana Light", "Ana Light-OtherRealm", "ANA LIGHT-Home", "Ana Light-Other Realm"},
-        {"Ana Light-Other Realm", "ANA LIGHT-Home", "Ana Light-OtherRealm", "Ana Light"},
-    }) do
-        local friends={"Ana Light-Home","Ana Light-Other Realm"}
-        local rows=book:rows(guild,friends)
-        eq(#rows,7)
-        local found={}
-        for _, row in ipairs(rows) do
-            if not row.qualified then
-                eq(row.address,"Ana Light")
-                assert(row.blocked)
-                found[row.realmOrigin]=true
-            else
-                found[row.address]=row
-                assert(not row.blocked)
-            end
-        end
-        assert(found.verified and found.inferred and found.unknown)
-        eq(found["Ana Light-Other Realm"].tags,"Guild, Friends, Saved")
-        eq(found["Ana Light-OtherRealm"].tags,"Guild")
-        eq(found["ANA LIGHT-Home"].tags,"Guild")
-        eq(found["Ana Light-Home"].tags,"Friends")
-        local function destinations(records)
-            local output={}
-            for _, row in ipairs(records) do
-                output[#output+1]=row.address .. (row.blocked and ":blocked" or ":allowed")
-            end
-            table.sort(output)
-            return table.concat(output,"|")
-        end
-        eq(destinations(book:rows(friends,guild)),destinations(rows))
-        local onlyAlt=book:rows(guild,{"Ana Light-Home"},"Alts")
-        eq(#onlyAlt,2)
-        for _, row in ipairs(onlyAlt) do assert(row.blocked);eq(row.address,"Ana Light") end
-    end
+test("issue 12: same complete Forever alt in multiple sources is selectable", function()
+    local db = {alts={}, saved={}}
+    local book = ns.NewBook(db)
+    book:remember("Current Character", nil, "player-current")
+    book:remember("Spangle Fangle", nil, "player-alt")
+    assert(book:save("Spangle Fangle"))
+    local rows = book:rows({"Spangle Fangle"}, {"Spangle Fangle"}, "Alts", "",
+        {{entry=assert(ns.Address("Spangle Fangle")),sameRealm=true}})
+    eq(#rows,1)
+    eq(rows[1].address,"Spangle Fangle")
+    eq(rows[1].blocked,nil)
+    eq(rows[1].tags,"Alts, Guild, Friends, Saved")
+    eq(#book:rows({"Spangle Fangle"},nil,"Alts","Spangle"),1)
 end)
 
-test("bare contacts stay separate and ambiguous even when a group hides the other records", function()
-    local b=ns.NewBook({alts={},saved={}})
-    b:remember("Current","Home")
-    assert(b:save("Ana Light"))
-    local guild={"Ana Light","Ana Light-Home","Ana Light-Other"}
-    local friends={"Ana Light","Ana Light"}
-    local rows=b:rows(guild,friends)
-    eq(#rows,6)
+test("issue 12: surname is required for bare Forever recipient", function()
+    local book=ns.NewBook({alts={},saved={}})
+    book:remember("Current Character",nil,"player-current")
+    local rows=book:rows({"Spangle"},nil,nil,"",{
+        {entry=assert(ns.Address("Spangle Fangle")),sameRealm=true}
+    })
+    eq(#rows,2)
     for _, row in ipairs(rows) do
-        if row.realmOrigin == "unknown" then
-            eq(row.address,"Ana Light")
-            assert(row.blocked)
-            eq(row.realm,nil)
-        else
-            assert(not row.blocked)
-        end
+        if row.address=="Spangle" then assert(row.blocked) end
+        if row.address=="Spangle Fangle" then eq(row.blocked,nil) end
     end
-    assert(b:rows(guild,friends,"Saved")[1].blocked)
-    eq(ns.Address("Ana Light").key,nil)
+    eq(#book:rows(nil,nil,"Alts","",{
+        {entry=assert(ns.Address("Current Character")),sameRealm=true}
+    }),0)
 end)
 
-test("client-observed bare alts are recorded without inventing a realm", function()
-    local db={alts={},saved={}}
-    local b=ns.NewBook(db)
-    b:remember("Ana Light",nil,"Player-1")
-    eq(#b:rows(nil,nil,"Alts"),0)
-    b:remember("Other Alt",nil,"Player-2")
-    local row=b:rows(nil,nil,"Alts")[1]
-    eq(row.address,"Ana Light"); eq(row.realmOrigin,"unknown")
-    b:remember("Ana Light","Provided Realm","Player-1")
-    b:remember("Other Alt",nil,"Player-2")
-    eq(#b:rows(nil,nil,"Alts"),1)
-    local observed=b:rows(nil,nil,"Alts")[1]
-    eq(observed.address,"Ana Light")
-    eq(observed.realmOrigin,"verified");eq(observed.realm,"ProvidedRealm")
+test("issue 12: migrate old alt first-name/surname records, preserve qualified recipients", function()
+    local book=ns.NewBook({alts={
+        ["player:old"]={address="Spangle",realm="Fangle"},
+        ["player:other"]={address="Spangle Fangle-Other",realm="Other"}
+    },saved={}})
+    book:remember("Current Character",nil,"player-current")
+    local rows=book:rows(nil,nil,"Alts")
+    eq(#rows,2)
+    local found={}
+    for _,row in ipairs(rows) do found[row.address]=row end
+    assert(found["Spangle Fangle"]);eq(found["Spangle Fangle"].blocked,nil)
+    assert(found["Spangle Fangle-Other"]);eq(found["Spangle Fangle-Other"].blocked,nil)
 end)
 
 test("legacy addresses are visible for correction but not trusted for To", function()
@@ -430,22 +395,19 @@ test("Blizzard suggestions preserve exact address and do not persist", function(
     eq(next(storage.alts,"player:Player-1"),nil)
 end)
 
-test("Blizzard bare matches need corroboration and never inherit a suffix", function()
-    local b=ns.NewBook({alts={},saved={}})
-    b:remember("Local Alt","Home","Player-1")
-    b:remember("Current Alt","Home","Player-2")
-    local localAlt=suggested("Local Alt",true)
-    local rows=b:rows(nil,nil,"Alts","",{localAlt})
-    eq(#rows,1);eq(rows[1].address,"Local Alt");eq(rows[1].blocked,nil)
-    rows=b:rows(nil,nil,"Alts","",{localAlt,localAlt})
-    eq(#rows,3)
-    for _, row in ipairs(rows) do eq(row.address,"Local Alt");assert(row.blocked) end
-    rows=b:rows(nil,nil,"Alts","",{suggested("Local Alt",false)})
-    eq(#rows,2);assert(rows[1].blocked and rows[2].blocked)
-    rows=b:rows({"Another Alt-Other"},nil,"Alts","Another",{suggested("Another Alt",true)})
-    eq(#rows,1);eq(rows[1].address,"Another Alt");assert(rows[1].blocked)
-    rows=b:rows(nil,nil,"Alts","",{suggested("Local Alt-Other",false),localAlt})
-    eq(#rows,2);assert(rows[1].blocked);eq(rows[2].blocked,nil)
+test("issue 12: repeated Blizzard full-name suggestions never block a valid alt", function()
+    local book=ns.NewBook({alts={},saved={}})
+    book:remember("Current Character",nil,"player-current")
+    local alt=suggested("Spangle Fangle",true)
+    local rows=book:rows(nil,nil,"Alts","",{alt,alt})
+    eq(#rows,1);eq(rows[1].address,"Spangle Fangle");eq(rows[1].blocked,nil)
+    rows=book:rows(nil,nil,"Alts","",{suggested("Spangle",true)})
+    eq(#rows,1);assert(rows[1].blocked)
+    rows=book:rows(nil,nil,"Alts","",{
+        suggested("Spangle Fangle",true),suggested("Spangle Fangle-Other",false)
+    })
+    eq(#rows,2)
+    for _,row in ipairs(rows) do eq(row.blocked,nil) end
 end)
 
 print(("%d test cases passed"):format(ran))
