@@ -179,8 +179,8 @@ function ns.NewBook(storage)
                     or "Log into this alt again to record its current address."
             elseif not row.qualified and not row.address:find(" ", 1, true) then
                 row.blocked = "This contact has no surname. Choose a complete First Surname name."
-            elseif not row.qualified and nameCounts[row.nameKey] > 1 then
-                row.blocked = "More than one contact has this name. Choose the exact full name."
+            -- Complete First Surname is the native Forever destination.
+            -- A separate Name-Realm spelling does not make this full name unsafe.
             end
             if (not group or row.sources[group]) and fold(row.previousAddress or row.address):find(needle, 1, true) then
                 local tags = {}
