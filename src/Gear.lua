@@ -30,6 +30,10 @@ local weaponSlots = {
     INVTYPE_WEAPONOFFHAND=true, INVTYPE_RANGED=true,
     INVTYPE_RANGEDRIGHT=true, INVTYPE_THROWN=true,
 }
+local recognisedWeapons = {}
+for _, subclass in ipairs({0,1,2,3,4,5,6,7,8,10,13,15,16,18,19}) do
+    recognisedWeapons[subclass] = true
+end
 local permitted = {}
 for class, list in pairs(weapons) do
     permitted[class] = {}
@@ -41,9 +45,7 @@ end
 function ns.IsUnusableBOE(class, quality, classID, subclass, bind, equipLoc)
     if not armour[class] or (quality ~= 2 and quality ~= 3) or bind ~= 2 then return false end
     if classID == 2 and weaponSlots[equipLoc] then
-        return permitted[class][subclass] == false or
-            (permitted[class][subclass] == nil and type(subclass) == "number"
-                and subclass >= 0 and subclass <= 19)
+        return recognisedWeapons[subclass] == true and not permitted[class][subclass]
     end
     if classID == 4 then
         if armourSlots[equipLoc] and type(subclass) == "number"
