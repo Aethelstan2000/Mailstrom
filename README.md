@@ -1,6 +1,6 @@
-# Mailstrom 0.2.5
+# Mailstrom 0.3.0
 
-Mailstrom helps attach crafting materials in World of Warcraft: Forever. It
+Mailstrom helps attach crafting materials and unusable BOE gear in World of Warcraft: Forever. It
 never sends mail. You review the draft and click Blizzard's **Send** button.
 
 **Author:** Aethelstan Eluneweald of The Iceni · **Target interface:** 16001
@@ -23,7 +23,15 @@ the WoW Forever client still needs to be tested.
    Wait for Mailstrom to check the result before clicking again. If the native
    batch path is unavailable, the guarded cursor path may require another
    click. An existing subject is preserved.
-4. Open **Address book** for All, Alts, Guild, Friends and Saved. Search by
+4. Click **BOE Gear** to preview green and blue Bind-on-Equip weapons and
+   armour whose types your class can never equip. **Nothing moves during the
+   preview.** Review the candidates and click **Attach gear** to confirm, or
+   **Cancel**. A fresh bag scan occurs on confirmation. Missing metadata is
+   skipped, and low-level training or level requirements are ignored.
+   See [BOE rules and limitations](docs/BOE_GEAR.md). Equipment is
+   always picked up and placed into a mail slot; the addon never right-clicks
+   it in a way that might equip and bind it.
+5. Open **Address book** for All, Alts, Guild, Friends and Saved. Search by
    character or realm. Click a row to fill **To** only. To add a Saved entry, type
    a name (or `Name-Realm`) and click **Add**. Select a Saved row to rename it
    or use **Remove** then **Confirm**. Use **New saved address** to start afresh.

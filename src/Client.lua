@@ -91,8 +91,10 @@ local function bagItem(bag, slot)
 end
 
 local function itemInfo(link)
-    local _, _, _, _, _, _, _, _, _, _, _, class, subclass, bind = C_Item.GetItemInfo(link)
-    return ns.Readable(class), ns.Readable(subclass), ns.Readable(bind)
+    local name, _, quality, _, _, _, _, _, equipLoc, _, _, class, subclass, bind =
+        C_Item.GetItemInfo(link)
+    return ns.Readable(class), ns.Readable(subclass), ns.Readable(bind),
+        ns.Readable(quality), ns.Readable(equipLoc), ns.Readable(name)
 end
 
 local function mail(limit)
@@ -213,6 +215,11 @@ ns.attachments = ns.NewAttachments({
     hasNative = hasNative, nativeSafe = nativeSafe, use = use,
     limit = function() return requireInteger(ATTACHMENTS_MAX_SEND) end,
     bags = bags, bagSize = bagSize, bagItem = bagItem, itemInfo = itemInfo, mail = mail, move = move,
+    playerClass = function()
+        if type(UnitClass) ~= "function" then return end
+        local _, token = UnitClass("player")
+        return ns.Readable(token)
+    end,
     subject = function() return ns.Readable(SendMailSubjectEditBox:GetText()), revision end,
     nativeSubject = function() return ns.Readable(SendMailFrame.previousItem) end,
     setSubject = function(text)
