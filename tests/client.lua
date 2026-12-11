@@ -461,6 +461,11 @@ click("BOE Gear")
 eq(#nativeCalls,0)
 eq(picks,gearPicks);eq(drops,gearDrops) -- preview is read-only
 assert(find("Attach gear"))
+click("Cancel") -- cancel leaves bags and the draft unchanged
+eq(picks,gearPicks);eq(drops,gearDrops)
+eq(slots[1],nil)
+click("BOE Gear")
+assert(find("Attach gear"))
 click("Attach gear")
 eq(#nativeCalls,0) -- never use a native right-click that could equip and bind BOE gear
 eq(picks,gearPicks+2);eq(drops,gearDrops+2)
