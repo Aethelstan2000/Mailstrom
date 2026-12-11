@@ -1,0 +1,15 @@
+name: Lua 5.1 tests
+on:
+  pull_request:
+  push:
+    branches:
+      - feature/boe-unusable-gear
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lua 5.1
+        run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - name: Run syntax, catalogue and client tests
+        run: ./tools/test.sh
