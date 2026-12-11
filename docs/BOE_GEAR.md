@@ -8,6 +8,10 @@ On confirmation the existing attachment engine rescans bags, revalidates all
 stacks and uses its established mailbox lock, free-slot and cursor safety
 checks. Mail is **never sent** automatically. Only whole stacks are selected.
 
+**Safety exception:** Equipment deliberately uses the explicit cursor-to-mail-slot
+path, not the native bag right-click (`UseContainerItem`), because right-clicking
+a BOE weapon or armour might equip it and irreversibly bind it.
+
 Selection deliberately ignores temporary barriers such as **current level,
 weapon-master training and missing proficiency at the character's present
 level**. For example, a low-level warrior's BOE plate is not selected,
