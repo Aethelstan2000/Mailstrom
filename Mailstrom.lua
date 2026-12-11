@@ -60,24 +60,45 @@ local function previewBOE()
         cancel:SetPoint("BOTTOMRIGHT",-42,14)
         cancel:SetText("Cancel")
         cancel:SetScript("OnClick",function() popup:Hide() end)
+        local previous = CreateFrame("Button",nil,popup,"UIPanelButtonTemplate")
+        previous:SetSize(70,21)
+        previous:SetPoint("BOTTOMLEFT",20,67)
+        previous:SetText("Previous")
+        popup.previous = previous
+        local nextPage = CreateFrame("Button",nil,popup,"UIPanelButtonTemplate")
+        nextPage:SetSize(70,21)
+        nextPage:SetPoint("BOTTOMRIGHT",-20,67)
+        nextPage:SetText("Next")
+        popup.nextPage = nextPage
+        popup.page = 1
+        popup.render = function()
+            local total = #popup.items
+            local pages = math.max(1,math.ceil(total/8))
+            popup.page = math.max(1,math.min(popup.page,pages))
+            for i,line in ipairs(popup.lines) do
+                local item = popup.items[(popup.page-1)*8+i]
+                if item then
+                    local name = C_Item.GetItemInfo(item.link)
+                    if type(name) ~= "string" or name == "" then name = "Item #" .. item.id end
+                    line:SetText(("%d. %s x%d"):format((popup.page-1)*8+i,name,item.count))
+                else
+                    line:SetText("")
+                end
+            end
+            popup.summary:SetText(("%d eligible stack%s; %d free slot%s; page %d/%d"):format(
+                total,total==1 and "" or "s",popup.free,popup.free==1 and "" or "s",
+                popup.page,pages))
+            popup.confirm:SetEnabled(total>0 and popup.free>0)
+            popup.previous:SetEnabled(popup.page>1)
+            popup.nextPage:SetEnabled(popup.page<pages)
+        end
+        previous:SetScript("OnClick",function() popup.page=popup.page-1;popup.render() end)
+        nextPage:SetScript("OnClick",function() popup.page=popup.page+1;popup.render() end)
         popup:Hide()
         gearPreview = popup
     end
-    for i,line in ipairs(gearPreview.lines) do
-        local item = preview.items[i]
-        if item then
-            local name = C_Item.GetItemInfo(item.link)
-            if type(name) ~= "string" or name == "" then name = "Item #" .. item.id end
-            line:SetText(("%d. %s x%d"):format(i,name,item.count))
-        else
-            line:SetText("")
-        end
-    end
-    local total = #preview.items
-    gearPreview.summary:SetText(("%d eligible stack%s; %d free mail slot%s%s"):format(
-        total,total==1 and "" or "s",preview.free,preview.free==1 and "" or "s",
-        total>8 and (" (showing first 8)") or ""))
-    gearPreview.confirm:SetEnabled(total>0 and preview.free>0)
+    gearPreview.items,gearPreview.free,gearPreview.page = preview.items,preview.free,1
+    gearPreview.render()
     gearPreview:Show()
 end
 
