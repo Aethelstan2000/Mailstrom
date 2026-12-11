@@ -284,7 +284,9 @@ function ns.NewAttachments(api)
         local batch = api.canBatch()
         local tx = { limit = limit, label = label, count = 0 }
         tx.subject, tx.revision = api.subject()
-        if batch and api.hasNative and api.hasNative() then
+        -- Never right-click BOE equipment: UseContainerItem could EQUIP and
+        -- bind it rather than attach it. Use explicit pickup/mail-slot clicks.
+        if key ~= "boeGear" and batch and api.hasNative and api.hasNative() then
             attachNative(key, tx, before)
             return
         end
