@@ -254,7 +254,7 @@ SendMailNameEditBox:SetText("Original")
 SendMailBodyEditBox:SetText("Do not change")
 click("Address book")
 click("Friend Elf  (Guild; realm unknown)")
-eq(SendMailNameEditBox:GetText(),"Original")
+eq(SendMailNameEditBox:GetText(),"Friend Elf") -- full Forever name is valid
 click("Friend Elf-Outside  (Guild, Friends)")
 eq(SendMailNameEditBox:GetText(),"Friend Elf-Outside")
 local setTo=SendMailNameEditBox.SetText
