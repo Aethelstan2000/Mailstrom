@@ -118,9 +118,15 @@ local function fixture()
         limit=function() return s.limit end, bags=function() return {0,1} end,
         bagSize=function() return 5 end, bagItem=function(b,i) return s.bags[b][i] end,
         itemInfo=function(link)
-            local d = ns.materialIDs[tonumber(link:match("item:(%d+)"))]
+            local id = tonumber(link:match("item:(%d+)"))
+            if s.gearMeta and s.gearMeta[id] then
+                local d = s.gearMeta[id]
+                return d[1],d[2],d[3],d[4],d[5]
+            end
+            local d = ns.materialIDs[id]
             if not s.noInfo and d then return d[1], d[2], s.bind or 0 end
         end,
+        playerClass=function() return s.classToken or "DRUID" end,
         mail=function()
             local copy = {}
             for k, v in pairs(s.slots) do copy[k] = v end
@@ -178,6 +184,29 @@ test("compatibility mode never batches a second stack after success", function()
     assert(s.reports[1]:find("compatibility mode",1,true))
     a:attach("cloth","Cloth")
     eq(#s.moved,2);eq(s.slots[2].id,2996)
+end)
+
+test("BOE gear preview is read only and attach rechecks eligibility", function()
+    local s,a=fixture()
+    s.gearMeta={
+        [900001]={4,3,2,2,"INVTYPE_CHEST"}, -- green mail
+        [900002]={2,7,2,3,"INVTYPE_WEAPON"}, -- blue sword
+        [900003]={4,2,2,2,"INVTYPE_CHEST"}, -- leather
+        [900004]={4,3,2,4,"INVTYPE_CHEST"}, -- epic
+        [900005]={4,3,1,2,"INVTYPE_CHEST"}, -- bind on pickup
+    }
+    for i=1,5 do s.bags[0][i]=item(900000+i,1) end
+    local preview=a:previewGear()
+    eq(#preview.items,2);eq(preview.free,4)
+    eq(#s.moved,0);eq(s.subject,"")
+    -- Changing an item's BOE classification after preview must not attach it.
+    s.gearMeta[900002]={2,7,2,4,"INVTYPE_WEAPON"}
+    a:attach("boeGear","BOE Gear")
+    eq(#s.moved,1)
+    eq(s.slots[1].id,900001)
+    eq(s.bags[0][2].id,900002)
+    eq(s.subject,"Unusable BOE gear")
+    eq(#a:previewGear().items,0)
 end)
 
 test("multiple categories retain existing contents and first subject", function()
