@@ -453,6 +453,7 @@ search:SetText("Missing")
 eq(find("Fallback Alt-Outside  (Alts; Blizzard)"),nil)
 eq(SendMailNameEditBox:GetText(),"Fallback Alt-Outside")
 -- BOE preview must not move items until its dedicated Confirm click.
+blocked=false;ghost=false;afterDrop=nil;afterPickup=nil
 commandPending=false
 bag={material(900001,1),material(900002,1),material(900003,1)}
 slots={}; nativeCalls={}; pendingWork={}
