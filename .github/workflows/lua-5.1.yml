@@ -1,9 +1,11 @@
 name: Lua 5.1 tests
 on:
   pull_request:
-  push:
     branches:
-      - feature/boe-unusable-gear
+      - main
+concurrency:
+  group: mailstrom-pr-test
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
