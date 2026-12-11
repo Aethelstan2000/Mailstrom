@@ -4,7 +4,7 @@ local function subjectChoice(before, current, observedNative, label, sameRevisio
     if not sameRevision or type(before) ~= "string" or type(current) ~= "string" then return end
     if before:match("^%s*$") then
         if current:match("^%s*$") or current == observedNative then
-            return label .. " materials"
+            return label == "BOE Gear" and "Unusable BOE gear" or (label .. " materials")
         end
     elseif current ~= before and current == observedNative then
         -- Blizzard can replace text equal to its previous default when a
@@ -28,7 +28,13 @@ end
 local function eligible(api, key, item)
     if not item or item.locked ~= false or item.bound ~= false or item.loot ~= false
         or type(item.count) ~= "number" or item.count < 1 or type(item.link) ~= "string"
-        or not ns.materialIDs[item.id] then return false end
+        then return false end
+    if key == "boeGear" then
+        if type(api.playerClass) ~= "function" then return false end
+        local class, subclass, bind, quality, equipLoc = api.itemInfo(item.link)
+        return ns.IsUnusableBOE(api.playerClass(), quality, class, subclass, bind, equipLoc)
+    end
+    if not ns.materialIDs[item.id] then return false end
     local class, subclass, bind = api.itemInfo(item.link)
     return bind == 0 and ns.Classify(key, item.id, class, subclass)
 end
@@ -210,6 +216,28 @@ function ns.NewAttachments(api)
                 if self.pending == tx then self:poll(true) end
             end)
         end
+    end
+
+    -- Read-only candidate preview; the Confirm button performs a fresh scan.
+    -- Never retain bag slots or initiate item movement from the preview.
+    function self:previewGear()
+        if not api.ready() or not api.available() then return nil, "Open the Send Mail tab first." end
+        if self.pending or self.activeBatch then return nil, "Wait for the previous attachment." end
+        local slots, limit = api.mail(api.limit()), api.limit()
+        local free = 0
+        for i = 1, limit do
+            if not slots[i] then free = free + 1 end
+        end
+        local found = {}
+        for _, bag in ipairs(api.bags()) do
+            for slot = 1, api.bagSize(bag) do
+                local item = api.bagItem(bag, slot)
+                if eligible(api, "boeGear", item) then
+                    found[#found + 1] = item
+                end
+            end
+        end
+        return { items = found, free = free }
     end
 
     function self:cancel()
