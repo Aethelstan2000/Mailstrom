@@ -28,7 +28,9 @@ the WoW Forever client still needs to be tested.
    preview.** Review the candidates and click **Attach gear** to confirm, or
    **Cancel**. A fresh bag scan occurs on confirmation. Missing metadata is
    skipped, and low-level training or level requirements are ignored.
-   See [BOE rules and limitations](docs/BOE_GEAR.md).
+   See [BOE rules and limitations](docs/BOE_GEAR.md). Equipment is
+   always picked up and placed into a mail slot; the addon never right-clicks
+   it in a way that might equip and bind it.
 5. Open **Address book** for All, Alts, Guild, Friends and Saved. Search by
    character or realm. Click a row to fill **To** only. To add a Saved entry, type
    a name (or `Name-Realm`) and click **Add**. Select a Saved row to rename it
