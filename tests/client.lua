@@ -70,6 +70,7 @@ DEFAULT_CHAT_FRAME={AddMessage=function(_,text) messages[#messages+1]=text end}
 C_Timer={After=function(_, fn) timers[#timers+1]=fn end}
 InCombatLockdown=function() return false end
 UnitFullName=function() return "Bweep","Cat" end
+UnitClass=function() return "Druid","DRUID" end
 GetUnitName=function() return "Bweep Cat" end
 IsInGuild=function() return true end
 GetNumGuildMembers=function() return 2 end
@@ -86,7 +87,19 @@ local function material(id,count)
     return {itemID=id, count=count, stackCount=count, hyperlink="|Hitem:"..id..":0|h[Raw Cloth]|h",
         itemName="Raw Cloth", isLocked=false, isBound=false, hasLoot=false}
 end
-C_Item={GetItemInfo=function()
+C_Item={GetItemInfo=function(link)
+    local id=type(link)=="string" and tonumber(link:match("item:(%d+)"))
+    local gear={
+        [900001]={2,4,3,2,"INVTYPE_CHEST","BOE Mail"},
+        [900002]={3,2,7,2,"INVTYPE_WEAPON","BOE Sword"},
+        [900003]={2,4,2,2,"INVTYPE_CHEST","BOE Leather"},
+        [900004]={4,4,3,2,"INVTYPE_CHEST","Epic Mail"},
+        [900005]={2,4,3,1,"INVTYPE_CHEST","BOP Mail"},
+    }
+    local d=id and gear[id]
+    if d then
+        return d[6],"",d[1],0,0,"","",1,d[5],1,0,d[2],d[3],d[4]
+    end
     return "Raw Cloth","","",0,0,"","",20,"",1,0,7,5,0,0,nil,true
 end}
 C_Container={
@@ -133,7 +146,7 @@ events:fire("OnEvent","PLAYER_LOGIN")
 MailFrame:Show()
 eq(find("Cloth"),nil)
 SendMailFrame:Show()
-for _, label in ipairs({"Cloth","Herbs","Cooking","Ore","Bars","Leather","Enchanting","Gems","Address book"}) do
+for _, label in ipairs({"Cloth","Herbs","Cooking","Ore","Bars","Leather","Enchanting","Gems","BOE Gear","Address book"}) do
     assert(find(label),"missing button "..label)
 end
 -- An absent pending API can degrade to a single move only if the native
@@ -439,6 +452,17 @@ C_AutoComplete.GetAutoCompleteResults=function() error("API unavailable") end
 search:SetText("Missing")
 eq(find("Fallback Alt-Outside  (Alts; Blizzard)"),nil)
 eq(SendMailNameEditBox:GetText(),"Fallback Alt-Outside")
+-- BOE preview must not move items until its dedicated Confirm click.
+commandPending=false
+bag={material(900001,1),material(900002,1),material(900003,1)}
+slots={}; nativeCalls={}; pendingWork={}
+click("BOE Gear")
+eq(#nativeCalls,0)
+assert(find("Attach gear"))
+click("Attach gear")
+eq(table.concat(nativeCalls,","),"1,2")
+eq(bag[3].itemID,900003) -- druid can wear leather; keep it.
+-- No automatic mail send; the existing native verification owns the requests.
 MailFrame:Hide();eq(find("Cloth"),nil)
 assert(MailstromDB.alts["observed:bweep cat"])
 eq(MailstromDB.alts["observed:bweep cat"].address,"Bweep Cat")
