@@ -3,7 +3,7 @@ local ran = 0
 local function loadAddon(path)
     assert(loadfile(path))("Mailstrom", ns)
 end
-for _, f in ipairs({ "MaterialsData", "Materials", "Attachments", "AddressBook" }) do
+for _, f in ipairs({ "MaterialsData", "Materials", "Gear", "Attachments", "AddressBook" }) do
     loadAddon("src/" .. f .. ".lua")
 end
 local function eq(a, b)
@@ -72,6 +72,32 @@ test("only recipe-backed elemental essences expand enchanting, not all elemental
     eq(ns.Classify("enchanting",7067,7,10),false) -- Elemental Earth is not an approved essence.
     eq(ns.Classify("cooking",227813,0,5),false) -- Incomplete source identity.
     eq(ns.Classify("cooking",252948,12,0),false)
+end)
+
+test("BOE gear only chooses class-impossible green and blue items", function()
+    local check=ns.IsUnusableBOE
+    eq(check("DRUID",2,4,3,2,"INVTYPE_CHEST"),true) -- mail
+    eq(check("DRUID",3,4,4,2,"INVTYPE_CHEST"),true) -- plate
+    eq(check("DRUID",2,4,6,2,"INVTYPE_SHIELD"),true)
+    eq(check("DRUID",3,2,7,2,"INVTYPE_WEAPON"),true) -- swords
+    eq(check("DRUID",2,4,2,2,"INVTYPE_CHEST"),false) -- leather
+    eq(check("DRUID",2,2,10,2,"INVTYPE_2HWEAPON"),false) -- staff
+    eq(check("DRUID",4,4,3,2,"INVTYPE_CHEST"),false) -- epic
+    eq(check("DRUID",2,4,3,1,"INVTYPE_CHEST"),false) -- BOP
+    eq(check("DRUID",2,4,3,0,"INVTYPE_CHEST"),false) -- no BOE
+    eq(check("DRUID",2,4,3,2,"INVTYPE_CLOAK"),false)
+    eq(check("DRUID",2,4,0,2,"INVTYPE_FINGER"),false)
+    eq(check("DRUID",2,2,20,2,"INVTYPE_2HWEAPON"),false) -- fishing pole
+    eq(check("DRUID",2,2,9,2,"INVTYPE_2HWEAPON"),false) -- unknown weapon
+    eq(check("HUNTER",2,4,3,2,"INVTYPE_CHEST"),false) -- mail later
+    eq(check("PALADIN",2,4,4,2,"INVTYPE_CHEST"),false) -- plate later
+    eq(check("MAGE",2,4,2,2,"INVTYPE_CHEST"),true)
+    eq(check("PRIEST",2,2,19,2,"INVTYPE_RANGEDRIGHT"),false)
+    eq(check("DRUID",2,2,6,2,"INVTYPE_2HWEAPON"),false) -- polearm later
+    eq(check("WARRIOR",2,2,19,2,"INVTYPE_RANGEDRIGHT"),true)
+    eq(check("OTHER",2,4,3,2,"INVTYPE_CHEST"),false)
+    eq(check("DRUID",nil,4,3,2,"INVTYPE_CHEST"),false)
+    eq(check("DRUID",2,4,3,nil,"INVTYPE_CHEST"),false)
 end)
 
 local function item(id, count, changes)
