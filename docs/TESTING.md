@@ -1,4 +1,4 @@
-# Mailstrom 0.2.5 verification
+# Mailstrom 0.3.0 verification
 
 ## Offline checks executed
 
@@ -32,6 +32,21 @@ repeat. The logged-in character must not appear among its own alts. An
 identical guild record should not make a complete alt name unselectable.
 Incomplete first-name-only entries must remain blocked. Check manually typed
 qualified names separately, and verify the To field before sending.
+
+## New v0.3.0 BOE Gear checks (NOT RUN in Forever)
+
+The new optional button previews gear for permanent class-incompatible
+armour/weapon proficiencies only; see [BOE_GEAR.md](BOE_GEAR.md).
+The unit fixtures exercise druid mail/plate/shield/sword, class-appropriate
+leather/staff, all nine player classes, epic/BOP negatives, and level-unlock
+mail/plate/polearms. The integrated client double asserts the preview is
+read-only and the Confirm action excludes druid-wearable leather.
+These are **mock tests**, not real Forever client acceptance.
+
+Test the preview and confirm click against expendable green/blue BOE items;
+check actual outgoing slots, item count and no movement on Cancel. Check
+locked/bound/epic gear, current class differences, low-level mail/plate
+proficiencies and absence of any unsolicited mail sending.
 
 ## Required Forever client checklist
 
