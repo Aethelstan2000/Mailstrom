@@ -1,6 +1,6 @@
--- Mailstrom 0.2.5 • Aethelstan Eluneweald of The Iceni
+-- Mailstrom 0.3.0 • Aethelstan Eluneweald of The Iceni
 local addon, ns = ...
-local panel
+local panel, gearPreview
 
 local function sync()
     if not panel then return end
@@ -9,14 +9,82 @@ local function sync()
     else
         panel:Hide()
         if ns.hideBook then ns.hideBook() end
+        if gearPreview then gearPreview:Hide() end
         ns.attachments:cancel()
     end
+end
+
+local function previewBOE()
+    if not ns.SendTab() then return end
+    if gearPreview and gearPreview:IsShown() then gearPreview:Hide(); return end
+    local preview, message = ns.attachments:previewGear()
+    if not preview then ns.Report(message or "Could not inspect gear."); return end
+    if not gearPreview then
+        local popup = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+        popup:SetSize(380, 292)
+        popup:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        popup:SetFrameStrata("FULLSCREEN_DIALOG")
+        popup:SetBackdrop({
+            bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+            tile = true, tileSize = 16, edgeSize = 12,
+            insets = {left=3,right=3,top=3,bottom=3},
+        })
+        popup:EnableMouse(true)
+        popup.header = popup:CreateFontString(nil,"OVERLAY","GameFontNormal")
+        popup.header:SetPoint("TOP",0,-15)
+        popup.header:SetText("Unusable BOE gear")
+        popup.lines = {}
+        for i=1,8 do
+            local line = popup:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+            line:SetPoint("TOPLEFT",20,-38-(i-1)*23)
+            line:SetPoint("RIGHT",-16,0)
+            line:SetJustifyH("LEFT")
+            line:SetWordWrap(false)
+            popup.lines[i] = line
+        end
+        popup.summary = popup:CreateFontString(nil,"OVERLAY","GameFontNormalSmall")
+        popup.summary:SetPoint("BOTTOM",0,48)
+        popup.summary:SetText("")
+        local confirm = CreateFrame("Button",nil,popup,"UIPanelButtonTemplate")
+        confirm:SetSize(126,24)
+        confirm:SetPoint("BOTTOMLEFT",42,14)
+        confirm:SetText("Attach gear")
+        confirm:SetScript("OnClick",function()
+            popup:Hide()
+            ns.Try(function() ns.attachments:attach("boeGear","BOE Gear") end)
+        end)
+        popup.confirm = confirm
+        local cancel = CreateFrame("Button",nil,popup,"UIPanelButtonTemplate")
+        cancel:SetSize(100,24)
+        cancel:SetPoint("BOTTOMRIGHT",-42,14)
+        cancel:SetText("Cancel")
+        cancel:SetScript("OnClick",function() popup:Hide() end)
+        popup:Hide()
+        gearPreview = popup
+    end
+    for i,line in ipairs(gearPreview.lines) do
+        local item = preview.items[i]
+        if item then
+            local name = C_Item.GetItemInfo(item.link)
+            if type(name) ~= "string" or name == "" then name = "Item #" .. item.id end
+            line:SetText(("%d. %s x%d"):format(i,name,item.count))
+        else
+            line:SetText("")
+        end
+    end
+    local total = #preview.items
+    gearPreview.summary:SetText(("%d eligible stack%s; %d free mail slot%s%s"):format(
+        total,total==1 and "" or "s",preview.free,preview.free==1 and "" or "s",
+        total>8 and (" (showing first 8)") or ""))
+    gearPreview.confirm:SetEnabled(total>0 and preview.free>0)
+    gearPreview:Show()
 end
 
 local function setup()
     if panel or not MailFrame or not SendMailFrame then return end
     panel = CreateFrame("Frame", nil, MailFrame, "BackdropTemplate")
-    panel:SetSize(132, 278)
+    panel:SetSize(132, 310)
     panel:SetPoint("TOPLEFT", MailFrame, "TOPRIGHT", 6, -34)
     panel:SetFrameStrata("DIALOG")
     panel:SetBackdrop({
@@ -49,6 +117,20 @@ local function setup()
             ns.Try(function() ns.attachments:attach(key, name) end)
         end)
     end
+    local gearButton = CreateFrame("Button",nil,panel,"UIPanelButtonTemplate")
+    gearButton:SetSize(114,24)
+    gearButton:SetPoint("TOP",0,-244)
+    gearButton:SetText("BOE Gear")
+    gearButton:SetScript("OnClick",function() ns.Try(previewBOE) end)
+    gearButton:SetScript("OnEnter",function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        GameTooltip:SetText("Unusable BOE Gear")
+        GameTooltip:AddLine("Green and blue Bind-on-Equip armour and weapons your class can never use.",1,1,1,true)
+        GameTooltip:AddLine("Shows a preview before attaching. Temporary level or skill restrictions do not count.",1,1,1,true)
+        GameTooltip:Show()
+    end)
+    gearButton:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
     if ns.createBook then ns.createBook(panel) end
     ns.WatchSubject()
     MailFrame:HookScript("OnShow", sync)
