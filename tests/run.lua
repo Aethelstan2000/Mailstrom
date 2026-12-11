@@ -357,8 +357,8 @@ end)
 test("issue 12: same complete Forever alt in multiple sources is selectable", function()
     local db = {alts={}, saved={}}
     local book = ns.NewBook(db)
-    book:remember("Current Character", nil, "player-current")
     book:remember("Spangle Fangle", nil, "player-alt")
+    book:remember("Current Character", nil, "player-current")
     assert(book:save("Spangle Fangle"))
     local rows = book:rows({"Spangle Fangle"}, {"Spangle Fangle"}, "Alts", "",
         {{entry=assert(ns.Address("Spangle Fangle")),sameRealm=true}})
