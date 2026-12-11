@@ -331,7 +331,7 @@ local function build(panel)
 end
 
 function ns.createBook(panel)
-    button(panel, "Address book", 114, 23, 9, -247, function()
+    button(panel, "Address book", 114, 23, 9, -274, function()
         if not ns.SendTab() then return end
         if picker and picker:IsShown() then ns.hideBook(); return end
         init()
