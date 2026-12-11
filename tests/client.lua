@@ -456,13 +456,17 @@ eq(SendMailNameEditBox:GetText(),"Fallback Alt-Outside")
 commandPending=false
 bag={material(900001,1),material(900002,1),material(900003,1)}
 slots={}; nativeCalls={}; pendingWork={}
+local gearPicks,gearDrops = picks,drops
 click("BOE Gear")
 eq(#nativeCalls,0)
+eq(picks,gearPicks);eq(drops,gearDrops) -- preview is read-only
 assert(find("Attach gear"))
 click("Attach gear")
-eq(table.concat(nativeCalls,","),"1,2")
+eq(#nativeCalls,0) -- never use a native right-click that could equip and bind BOE gear
+eq(picks,gearPicks+2);eq(drops,gearDrops+2)
+eq(slots[1].itemID,900001);eq(slots[2].itemID,900002)
 eq(bag[3].itemID,900003) -- druid can wear leather; keep it.
--- No automatic mail send; the existing native verification owns the requests.
+-- No automatic mail send; the safe cursor-to-mail path owns these requests.
 MailFrame:Hide();eq(find("Cloth"),nil)
 assert(MailstromDB.alts["observed:bweep cat"])
 eq(MailstromDB.alts["observed:bweep cat"].address,"Bweep Cat")
